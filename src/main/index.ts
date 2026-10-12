@@ -7,7 +7,7 @@ import type { AppStatus, DictationResult, OverlayState, PermissionState } from '
 import { CloudAsrProvider } from './asr/cloudProvider';
 import type { AsrProvider } from './asr/types';
 import { WhisperServerProvider } from './asr/whisperServer';
-import { CaptureController } from './audio/captureController';
+import { CaptureController, CaptureError } from './audio/captureController';
 import { decodeWav, durationMs, peakWindowDb } from './audio/wav';
 import { CredentialStore } from './credentials';
 import { looksLikeGgmlModel, MODEL_CATALOG, ModelManager } from './models/modelManager';
@@ -412,6 +412,9 @@ const handlers: Record<InvokeMethod, Handler> = {
     micTestActive = true;
     const id = `mictest-${Date.now()}`;
     try {
+      if (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('microphone') !== 'granted' && !(await systemPreferences.askForMediaAccess('microphone'))) {
+        throw new Error('Microphone access is off for Mitterflow. Turn it on in System Settings → Privacy & Security → Microphone.');
+      }
       const info = await capture.start(id, settings.audio.deviceId);
       await new Promise((r) => setTimeout(r, seconds * 1000));
       const pcm = await capture.stop(id);
@@ -487,8 +490,26 @@ app.whenReady().then(async () => {
   overlayWindow = createOverlayWindow();
   capture = new CaptureController(() => captureWindow);
 
+  // Check microphone permission before opening the device so the user gets a clear message instead of a timeout.
+  const capturePort = {
+    start: async (sessionId: string, deviceId: string | null) => {
+      if (process.platform === 'darwin') {
+        const st = systemPreferences.getMediaAccessStatus('microphone');
+        if (st === 'denied' || st === 'restricted') {
+          throw new CaptureError('Microphone access is off for Mitterflow. Turn it on in System Settings → Privacy & Security → Microphone.', 'permission-denied');
+        }
+        if (st === 'not-determined' && !(await systemPreferences.askForMediaAccess('microphone'))) {
+          throw new CaptureError('Microphone access was not granted.', 'permission-denied');
+        }
+      }
+      return capture.start(sessionId, deviceId);
+    },
+    stop: (sessionId: string) => capture.stop(sessionId),
+    cancel: (sessionId: string) => capture.cancel(sessionId),
+  };
+
   controller = new DictationController({
-    capture,
+    capture: capturePort,
     native,
     getAsr,
     getSettings: () => settings,

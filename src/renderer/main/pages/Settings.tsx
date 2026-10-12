@@ -145,10 +145,11 @@ export function SettingsPage() {
           <label className="field">
             Hindi output script
             <select value={s.asr.hindiScript} onChange={(e) => void up({ asr: { hindiScript: e.target.value } })}>
-              <option value="devanagari">Devanagari (हिन्दी)</option>
-              <option value="roman">Roman / Hinglish (best effort)</option>
+              <option value="devanagari">Devanagari only (हिन्दी)</option>
+              <option value="mixed">Mixed: Hindi in Devanagari, English words in Latin</option>
+              <option value="roman">Roman / Hinglish (all Latin, best effort)</option>
             </select>
-            <span className="hint">Roman script is a recognizer hint, not transliteration; results vary.</span>
+            <span className="hint">A recognizer hint, not transliteration — results vary; see the test report.</span>
           </label>
         </div>
         <label className="check">

@@ -242,6 +242,20 @@ describe('DictationController', () => {
     expect(t.asr.calls).toBe(0);
   });
 
+  it('passes the selected script hint and language to the recognizer, never instructions', async () => {
+    let seen: TranscribeOptions | null = null;
+    const t = setup({ asr: new FakeAsr(async (o) => ((seen = o), 'ठीक है')), settings: { asr: { language: 'hi', hindiScript: 'mixed' } } });
+    await t.controller.start('push-to-talk');
+    await t.controller.stop();
+    expect(seen!.language).toBe('hi');
+    expect(seen!.prompt).toContain('meeting');
+    expect(seen!.translateToEnglish).toBe(false);
+    t.setSettings({ asr: { hindiScript: 'devanagari' } });
+    await t.controller.start('push-to-talk');
+    await t.controller.stop();
+    expect(seen!.prompt).toBe('');
+  });
+
   it('test dictation shows the result and never inserts', async () => {
     const t = setup();
     await t.controller.start('test');

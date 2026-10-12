@@ -75,7 +75,11 @@ async function release(): Promise<void> {
   }
 }
 
+/** The session the main process currently wants recorded; anything else that opens late is closed at once. */
+let wanted: string | null = null;
+
 async function start(sessionId: string, deviceId: string | null): Promise<void> {
+  wanted = sessionId;
   await release();
   let usedFallbackDevice = false;
   const constraints = (id: string | null): MediaStreamConstraints => ({
@@ -100,7 +104,16 @@ async function start(sessionId: string, deviceId: string | null): Promise<void> 
       throw err;
     }
   }
+  if (wanted !== sessionId) {
+    // Cancelled/stopped while the OS was still opening the microphone: release it immediately.
+    for (const t of stream.getTracks()) t.stop();
+    return;
+  }
   const ctx = await audioContext();
+  if (wanted !== sessionId) {
+    for (const t of stream.getTracks()) t.stop();
+    return;
+  }
   const source = ctx.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(ctx, 'pcm-capture', { numberOfInputs: 1, numberOfOutputs: 0 });
   source.connect(node);
@@ -121,6 +134,7 @@ async function start(sessionId: string, deviceId: string | null): Promise<void> 
 }
 
 async function stop(sessionId: string): Promise<void> {
+  if (wanted === sessionId) wanted = null;
   const c = current;
   if (!c || c.sessionId !== sessionId) {
     bridge.send({ type: 'stopped', sessionId });
@@ -149,6 +163,7 @@ bridge.onCommand((cmd) => {
       if (cmd.type === 'start') await start(cmd.sessionId, cmd.deviceId);
       else if (cmd.type === 'stop') await stop(cmd.sessionId);
       else if (cmd.type === 'cancel') {
+        if (wanted === cmd.sessionId) wanted = null;
         if (current?.sessionId === cmd.sessionId) await release();
         bridge.send({ type: 'stopped', sessionId: cmd.sessionId });
       } else if (cmd.type === 'list-devices') bridge.send({ type: 'devices', devices: await listDevices() });

@@ -42,6 +42,9 @@ interface LiveSession {
   maxTimer: NodeJS.Timeout | null;
 }
 
+export const MIXED_SCRIPT_HINT = 'कल की meeting 10 बजे है, please report ready रखना।';
+export const ROMAN_SCRIPT_HINT = 'Haan, main kal office aaunga. Meeting 10 baje hai, please report ready rakhna.';
+
 const HIDDEN: OverlayState = { phase: 'hidden', message: null, level: 0, elapsedMs: 0, trigger: null, canCopy: false };
 
 /**
@@ -344,9 +347,9 @@ export class DictationController extends EventEmitter {
 
   private recognitionPrompt(settings: Settings): string {
     const vocab = dictionaryPrompt(this.deps.getDictionary());
-    const romanHindi = settings.asr.hindiScript === 'roman' && (settings.asr.language === 'hi' || settings.asr.language === 'auto');
-    // A short example in the desired script biases Whisper's output script. It is a hint, not an instruction.
-    const scriptHint = romanHindi ? 'Haan, main kal office aaunga. Meeting 10 baje hai, please report ready rakhna.' : '';
+    const hindiish = settings.asr.language === 'hi' || settings.asr.language === 'auto';
+    // A short example sentence in the desired script steers Whisper's output script. It is a hint, not an instruction.
+    const scriptHint = !hindiish ? '' : settings.asr.hindiScript === 'mixed' ? MIXED_SCRIPT_HINT : settings.asr.hindiScript === 'roman' ? ROMAN_SCRIPT_HINT : '';
     return [scriptHint, vocab].filter(Boolean).join(' ');
   }
 

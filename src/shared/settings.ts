@@ -48,8 +48,11 @@ export const SettingsSchema = z.object({
     localModelId: z.string().max(64),
     customModelPath: z.string().max(4096).nullable(),
     language: LanguageSchema,
-    /** For Hindi/mixed speech: bias output toward Devanagari or Roman (Latin) script. */
-    hindiScript: z.enum(['devanagari', 'roman']),
+    /**
+     * Output script for Hindi / mixed Hindi-English speech, steered by a recognizer hint (not transliteration):
+     * devanagari = no hint; mixed = Hindi in Devanagari with English words in Latin; roman = everything in Latin.
+     */
+    hindiScript: z.enum(['devanagari', 'mixed', 'roman']),
     /** Whisper "translate" task: output English regardless of spoken language. Off unless the user enables it. */
     translateToEnglish: z.boolean(),
     threads: z.number().int().min(1).max(32),
