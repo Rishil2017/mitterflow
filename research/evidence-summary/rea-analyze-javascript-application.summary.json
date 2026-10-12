@@ -1,0 +1,103 @@
+{
+ "tool": "rea-agents@6.4.0 analyze-javascript-application --integrity-policy record-and-continue --max-heap-mb 6144",
+ "run_date": "2026-10-12",
+ "evidence_id": "ev_0b44b1b47c24199564df2e15baeedc783cd5ff0ee1b46e19dbec687014e3c9c5",
+ "subject": {
+  "name": "app.asar",
+  "digest": {
+   "sha256": "92296dc71d7ebf330d0c672e6c40fd7dabc12dc87b4711df7d346dabc56b6a8a"
+  },
+  "format": "asar",
+  "architecture": null
+ },
+ "confidence": "derived",
+ "authority": "shipped-artifact",
+ "summary": {
+  "browser_windows": 0,
+  "explicit_web_preferences": 0,
+  "preload_entrypoints": 0,
+  "context_bridge_apis": 28,
+  "exposed_api_members": 0,
+  "ipc": {
+   "operations": 161,
+   "literal_channels": 10,
+   "dynamic_channel_operations": 70,
+   "renderer_transmissions": 140,
+   "renderer_listeners": 21,
+   "main_handlers": 0,
+   "paired_renderer_transmissions": 0,
+   "ambiguous_renderer_transmissions": 0,
+   "unpaired_literal_renderer_transmissions": 84
+  },
+  "sender_validation_observations": 11,
+  "utility_processes": 0,
+  "resolved_utility_entrypoints": 0,
+  "native_addon_bindings": 0,
+  "resolved_native_addon_bindings": 0
+ },
+ "statistics": {
+  "relevant_files": 38,
+  "nested_asar_containers": 0,
+  "text_bytes_read": 59610111,
+  "invalid_utf8_files": 0,
+  "parsed_javascript_files": 24,
+  "visited_ast_nodes": 3929767,
+  "findings": 2942,
+  "modules": 780,
+  "parse_failures": 0
+ },
+ "integrity_contradictions": [
+  {
+   "logical_path": ".webpack/main/native_modules/build/Release/better_sqlite3.node",
+   "declared_sha256": "c7b80510b30630ec8fdf8b7482fb07e3bcf9d0fe7a0ac2323f51dfa0232d77f5",
+   "observed_sha256": "3204312d652283f584533048a5a4a0d88e758b7c640d628fd8f29eb6f06e50df",
+   "trust": "observed-untrusted"
+  },
+  {
+   "logical_path": ".webpack/main/native_modules/build/Release/node_sqlite3.node",
+   "declared_sha256": "e476b3077cee91f9e8a679e7d8303fb6e5e0c5815c25aa06033159ae533857c6",
+   "observed_sha256": "1f65cae8b967f0d044257b7860bdd06b6bd509f573188d50c3b040e549e439e3",
+   "trust": "observed-untrusted"
+  },
+  {
+   "logical_path": ".webpack/main/native_modules/jabra-device-connector/darwin/jabra-device-connector",
+   "declared_sha256": "6101c3cb0f2b4c06cb582dc3128141016f4e75386d6ebcfff80e13d4327276ee",
+   "observed_sha256": "1562edbde5fd72afcda7c336d5ba2f2c4626f9709bbb5ae9fea0c31af94f16a8",
+   "trust": "observed-untrusted"
+  }
+ ],
+ "limitations": [
+  ".webpack/main/903.js: Resource constraint during analyze_javascript_application: Owned JavaScript worker exhausted its heap while analyzing .webpack/main/903.js during semantic",
+  ".webpack/main/extensionBootstrap.js: Resource constraint during analyze_javascript_application: Owned JavaScript worker exhausted its heap while analyzing .webpack/main/extensionBootstrap.js during semantic",
+  ".webpack/main/index.js: Resource constraint during analyze_javascript_application: Owned JavaScript worker exhausted its heap while analyzing .webpack/main/index.js during semantic",
+  ".webpack/main/opusEncoder.worker.js: Resource constraint during analyze_javascript_application: Owned JavaScript worker exhausted its heap while analyzing .webpack/main/opusEncoder.worker.js during semantic",
+  ".webpack/main/profilingWorker.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/main/profilingWorker.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/contextMenu/index.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/contextMenu/index.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/contextMenu/preload.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/contextMenu/preload.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/hub/index.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/hub/index.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/hub/preload.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/hub/preload.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/meeting_recorder/index.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/meeting_recorder/index.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/meeting_recorder/preload.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/meeting_recorder/preload.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/overlay/index.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/overlay/index.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/overlay/preload.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/overlay/preload.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/scratchpad/index.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/scratchpad/index.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/scratchpad/preload.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/scratchpad/preload.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/status/index.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/status/index.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/status/preload.js: Resource constraint during analyze_javascript_application: Semantic graph for .webpack/renderer/status/preload.js exceeds the parent's remaining result budget; static and module facts were retained",
+  ".webpack/renderer/vendor/index.js: Resource constraint during analyze_javascript_application: Owned JavaScript worker exhausted its heap while analyzing .webpack/renderer/vendor/index.js during semantic",
+  "Artifact integrity metadata contradicts observed bytes at .webpack/main/native_modules/build/Release/better_sqlite3.node; the observed bytes are untrusted.",
+  "Artifact integrity metadata contradicts observed bytes at .webpack/main/native_modules/build/Release/node_sqlite3.node; the observed bytes are untrusted.",
+  "Artifact integrity metadata contradicts observed bytes at .webpack/main/native_modules/jabra-device-connector/darwin/jabra-device-connector; the observed bytes are untrusted.",
+  "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+  "Dynamic IPC channel expressions remain unresolved and are never paired by textual similarity.",
+  "Electron API identity follows proven lexical module aliases. Reassigned bindings, dynamic selections, and visibly overwritten namespace members are unresolved; missing findings do not establish absence. Arbitrary call side effects and runtime registration are not evaluated.",
+  "Electron relationships are derived from inert syntax; runtime registration, reachability, defaults, and enforcement remain unproven.",
+  "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+  "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+  "Sender, frame, URL, and origin checks are observations only; REA does not claim that they enforce a complete authorization policy.",
+  "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+  "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+  "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+ ],
+ "source_maps": "21 sourceMappingURL references observed; none shipped (available=false)"
+}

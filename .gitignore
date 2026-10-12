@@ -1,0 +1,29 @@
+# dependencies / build outputs
+node_modules/
+out/
+release/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# local toolchains and third-party sources fetched by scripts
+.tools/
+vendor/
+
+# reference-app investigation: proprietary bundles, extracted code, raw REA output.
+# Only research/README.md and research/evidence-summary/ are committed.
+research/*
+!research/README.md
+!research/evidence-summary/
+
+# test audio fixtures are downloaded, not committed (see tests/fixtures/README.md)
+tests/fixtures/audio/
+tests/results/
+
+# never commit secrets
+.env
+.env.*
+!.env.example
+build/
+resources/bin/
