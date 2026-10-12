@@ -100,7 +100,6 @@
       "entitlementsInherit": "build/entitlements/mac.plist",
       "minimumSystemVersion": "13.0",
       "extendInfo": {
-        "LSUIElement": true,
         "NSMicrophoneUsageDescription": "Mitterflow uses the microphone only while you are dictating, to turn your speech into text."
       },
       "extraResources": [

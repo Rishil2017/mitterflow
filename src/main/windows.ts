@@ -111,7 +111,8 @@ export function createOverlayWindow(): BrowserWindow {
   });
   harden(win);
   win.setAlwaysOnTop(true, 'screen-saver');
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // skipTransformProcessType: otherwise Electron turns the whole app into a UI element and removes its Dock icon.
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   win.setIgnoreMouseEvents(true);
   void win.loadURL(`${APP_ORIGIN}/overlay/index.html`);
   return win;

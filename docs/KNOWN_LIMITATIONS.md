@@ -13,7 +13,7 @@
 
 | Artifact | Path | Notes |
 |---|---|---|
-| macOS app (arm64) | `release/mac-arm64/Mitterflow.app` | Ad-hoc signed, not notarized |
+| macOS app (arm64) | `/Applications/Mitterflow.app` (built to `release/mac-arm64/` by `npm run dist:mac`) | Ad-hoc signed, not notarized |
 | macOS DMG | `release/Mitterflow-0.1.0-arm64.dmg` | Same app; Gatekeeper will warn on other Macs. SHA-256 `52bb38e0cbc1bfe21c963681d92cbad45f191ba5185474f6cb8814812c73002e` |
 | macOS ZIP | `release/Mitterflow-0.1.0-arm64-mac.zip` | Same app. SHA-256 `0accd91cba4cf77de15b305681492bf356cef390459c9e4ca4a78786813d9d30` |
 | Windows installer | not produced | Packaging config exists (`build.win`, NSIS); no Windows binaries or Windows test machine |

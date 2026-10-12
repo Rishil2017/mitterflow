@@ -84,7 +84,7 @@ Hindi/Gujarati. Model loaded once (warm). Human review is still needed for mixed
 | Check | Result | Evidence |
 |---|---|---|
 | Dev app launches, all windows load from `app://` | PASS | CDP target list; log |
-| Packaged ad-hoc app launches via LaunchServices | PASS | `open release/mac-arm64/Mitterflow.app`; helper + whisper-server running |
+| Packaged ad-hoc app launches via LaunchServices | PASS | `open /Applications/Mitterflow.app`; helper + whisper-server running |
 | `codesign --verify --deep --strict` on packaged app | PASS | ad-hoc signature |
 | Model warm-up at launch, readiness shown | PASS | status `ready` |
 | Real microphone capture → whisper → transcript | PASS | acoustic test (speaker→mic) and a person speaking in the room were transcribed |
@@ -115,7 +115,7 @@ Hindi/Gujarati. Model loaded once (warm). Human review is still needed for mixed
 
 ## 5. Manual desktop checklist (for the user)
 
-Run on the latest `release/mac-arm64/Mitterflow.app` after granting Microphone, Accessibility and Input Monitoring.
+Run on the latest `/Applications/Mitterflow.app` (built to `release/mac-arm64/` by `npm run dist:mac`) after granting Microphone, Accessibility and Input Monitoring.
 
 1. TextEdit: hold Right Option, say "Hi Priya, the total is four hundred twenty dollars, not five hundred", release → text appears once.
 2. Chrome/Safari text area, then VS Code editor: same.

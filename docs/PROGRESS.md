@@ -15,7 +15,7 @@ _Last updated: 2026-10-12_
 6. Unit tests (Vitest, 79): state machine, controller (cancel/no double insertion/failures/recovery), text pipeline,
    storage/migrations, providers (mocked HTTP), downloads (checksum/resume).
 7. Verified on the real Mac: dev and packaged app start; model warm-up; live microphone → whisper → transcript
-   (speaker-to-mic test). Packaged ad-hoc `release/mac-arm64/Mitterflow.app`.
+   (speaker-to-mic test). Packaged ad-hoc `/Applications/Mitterflow.app` (built to `release/mac-arm64/` by `npm run dist:mac`).
 8. Accuracy/latency evaluation with FLEURS (real speech) and TTS fixtures → `tests/results/`, `docs/TEST_REPORT.md`.
 
 9. Fixed after real use: premature hold-to-talk release (stale-key check), Keychain prompt blocking the UI,

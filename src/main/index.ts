@@ -151,7 +151,10 @@ let lastRearm = 0;
 let lastPermLog = '';
 async function permissionState(): Promise<PermissionState> {
   const p = native.supported ? await native.permissions() : null;
-  const summary = p ? `accessibility=${p.accessibility} inputMonitoring=${p.inputMonitoring} microphone=${systemPreferences.getMediaAccessStatus('microphone')}` : 'helper unavailable';
+  // The app's own Accessibility trust is logged next to the helper's so a stale permission entry (both false)
+  // can be told apart from a helper attribution problem (app true, helper false).
+  const appTrusted = process.platform === 'darwin' ? systemPreferences.isTrustedAccessibilityClient(false) : null;
+  const summary = p ? `accessibility=${p.accessibility} (app=${appTrusted}) inputMonitoring=${p.inputMonitoring} microphone=${systemPreferences.getMediaAccessStatus('microphone')}` : 'helper unavailable';
   if (summary !== lastPermLog) {
     lastPermLog = summary;
     log(`permissions: ${summary}`);
@@ -472,10 +475,7 @@ function registerIpc(): void {
  * and look as if Mitterflow had quit.
  */
 function bringToFront(win: BrowserWindow): void {
-  if (process.platform === 'darwin') {
-    void app.dock?.show();
-    app.focus({ steal: true });
-  }
+  if (process.platform === 'darwin') app.focus({ steal: true });
   if (win.isMinimized()) win.restore();
   win.show();
   win.moveTop();
@@ -494,9 +494,6 @@ function showMainWindow(page?: string): void {
         win.hide();
       }
     });
-    win.on('hide', () => {
-      if (process.platform === 'darwin' && !quitting) app.dock?.hide();
-    });
   } else {
     bringToFront(mainWindow);
   }
@@ -512,7 +509,6 @@ app.on('second-instance', () => {
 app.whenReady().then(async () => {
   logFile = join(dataDir('logs'), 'mitterflow.log');
   log(`Mitterflow ${app.getVersion()} starting (${process.platform}/${process.arch}, electron ${process.versions.electron})`);
-  if (process.platform === 'darwin') app.dock?.hide();
   handleAppProtocol();
   lockDownSessions();
 

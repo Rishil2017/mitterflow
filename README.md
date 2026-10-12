@@ -33,7 +33,7 @@ npm run dev                  # build main/preload/renderer and start Electron
 Package the macOS app (ad-hoc signed, unsigned DMG/ZIP):
 
 ```bash
-npm run dist:mac             # → release/mac-arm64/Mitterflow.app, release/Mitterflow-0.1.0-arm64.dmg, .zip
+npm run dist:mac             # → /Applications/Mitterflow.app, release/Mitterflow-0.1.0-arm64.dmg, .zip
 ```
 
 Tests and evaluation:
@@ -47,7 +47,7 @@ npm run eval:asr                            # accuracy/latency → tests/results
 
 ## First dictation
 
-1. Open `release/mac-arm64/Mitterflow.app` (or run `npm run dev`). Mitterflow lives in the menu bar (five bars).
+1. Open `/Applications/Mitterflow.app` (built to `release/mac-arm64/` by `npm run dist:mac`) (or run `npm run dev`). Mitterflow lives in the menu bar (five bars).
 2. Setup walks you through:
    - **Permissions:** Microphone, Accessibility (to paste and detect password fields) and Input Monitoring (for
      hold-to-talk). After switching one on in System Settings you may need to quit and reopen Mitterflow.
