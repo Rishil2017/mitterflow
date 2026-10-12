@@ -22,6 +22,19 @@ _Last updated: 2026-10-12_
    self-target detection, orphaned whisper-server after a crash, mic-permission timeout, late mic stream after
    cancel, whisper non-speech hallucinations, Devanagari mark/danda normalization.
 
+10. 2026-10-13 live testing with the user on the signed `/Applications/Mitterflow.app`: hold-to-talk, TextEdit and
+    Chrome insertion, app-switch refusal, Esc cancel, password-field refusal, clipboard restore, dictionary, Hindi and
+    Hinglish all PASS. Then accuracy work: IIT Madras Hindi/Gujarati specialist models (Hindi CER 9.9%→3.7%,
+    Gujarati 69%→24% on FLEURS), pause chunking, no-timestamp decoding, script-aware dictionary hints, stable local
+    code-signing identity ("Mitterflow Local Signing") so permissions survive rebuilds. Permissions re-granted.
+
+## Next session (resume here)
+
+1. Live-test Gujarati with the specialist model (Language = Gujarati, say "મારું નામ રિશિલ છે…").
+2. Live-test Hindi with the specialist model (Devanagari script) and confirm the danda.
+3. Remaining checklist: ⌃⌥V paste-last, VS Code, mic unplug, Wi-Fi off.
+4. Update TEST_REPORT.md with the new model numbers and today's live results.
+
 ## Blocked / needs the user
 
 - Granting Microphone, Accessibility and Input Monitoring to `Mitterflow.app` (macOS permission prompts).
