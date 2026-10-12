@@ -170,7 +170,9 @@ export class MacHelperBridge extends EventEmitter implements NativeBridge {
   async captureTarget(): Promise<TargetInfo | null> {
     const r = await this.request('captureTarget', {}, 1500);
     if (!r.ok || !r.target) return null;
-    return r.target as TargetInfo;
+    const target = r.target as TargetInfo;
+    // The frontmost process is Mitterflow's main process (the helper's parent), not the helper itself.
+    return { ...target, isSelf: target.isSelf || target.pid === process.pid };
   }
 
   async verifyTarget(token: string): Promise<string | null> {

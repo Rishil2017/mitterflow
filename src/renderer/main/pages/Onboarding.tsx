@@ -48,7 +48,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <p>Hold a key, speak, and your words appear in whatever app you are typing in — email, chat, documents, code editors.</p>
           <ul className="stack" style={{ paddingLeft: 18, margin: 0 }}>
             <li>Speech recognition runs locally with whisper.cpp. No account, no telemetry.</li>
-            <li>English, Hindi, Gujarati and mixed Hindi-English are supported; accuracy varies by language (see the test report).</li>
+            <li>English and Hindi work well locally; mixed Hindi-English depends on the script setting; Gujarati is experimental (low accuracy with local models).</li>
             <li>Cloud recognition with your own API key is optional and always labelled.</li>
           </ul>
         </section>

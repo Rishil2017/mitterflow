@@ -6,7 +6,7 @@ import { loadSettings, mergeSettings, type HoldShortcut, type Settings } from '.
 import type { AppStatus, DictationResult, OverlayState, PermissionState } from '../shared/types';
 import { CloudAsrProvider } from './asr/cloudProvider';
 import type { AsrProvider } from './asr/types';
-import { WhisperServerProvider } from './asr/whisperServer';
+import { reapOrphanedServer, WhisperServerProvider } from './asr/whisperServer';
 import { CaptureController, CaptureError } from './audio/captureController';
 import { decodeWav, durationMs, peakWindowDb } from './audio/wav';
 import { CredentialStore } from './credentials';
@@ -86,10 +86,12 @@ function getAsr(): AsrProvider {
   asrKey = key;
   if (s.asr.provider === 'cloud') {
     const presetLabel = s.asr.cloud.preset === 'custom' ? new URL(s.asr.cloud.baseUrl).host : s.asr.cloud.preset === 'openai' ? 'OpenAI' : 'Groq';
-    asr = new CloudAsrProvider({ presetLabel, baseUrl: s.asr.cloud.baseUrl, model: s.asr.cloud.model, timeoutSec: s.asr.cloud.timeoutSec, getApiKey: () => credentials.get('asr-cloud') });
+    const cloud = new CloudAsrProvider({ presetLabel, baseUrl: s.asr.cloud.baseUrl, model: s.asr.cloud.model, timeoutSec: s.asr.cloud.timeoutSec, getApiKey: () => credentials.get('asr-cloud') });
+    cloud.hasKey = () => credentials.has('asr-cloud');
+    asr = cloud;
   } else {
     const m = modelPathFromSettings(s);
-    asr = new WhisperServerProvider({ binaryPath: binaryPath('whisper-server'), modelPath: m.path, modelLabel: m.label, threads: s.asr.threads, log: (x) => log(`[asr] ${x}`) });
+    asr = new WhisperServerProvider({ binaryPath: binaryPath('whisper-server'), modelPath: m.path, modelLabel: m.label, threads: s.asr.threads, log: (x) => log(`[asr] ${x}`), pidFile: join(dataDir(), 'whisper-server.pid') });
   }
   return asr;
 }
@@ -380,7 +382,7 @@ const handlers: Record<InvokeMethod, Handler> = {
     return r.filePaths[0];
   },
   'models.clearCustom': () => handlers['settings.update']({ asr: { customModelPath: null } } as never),
-  'credentials.status': () => ({ available: credentials.available(), asrCloud: credentials.has('asr-cloud'), llm: credentials.has('llm') }),
+  'credentials.status': () => ({ available: true, asrCloud: credentials.has('asr-cloud'), llm: credentials.has('llm') }),
   'credentials.set': ({ name, value }: { name: 'asr-cloud' | 'llm'; value: string }) => {
     credentials.set(name, value);
     emitEvent({ type: 'status' });
@@ -478,6 +480,7 @@ app.whenReady().then(async () => {
   handleAppProtocol();
   lockDownSessions();
 
+  if (reapOrphanedServer(join(dataDir(), 'whisper-server.pid'), binaryPath('whisper-server'))) log('stopped a whisper-server left over from a previous crash');
   store = new Store(join(dataDir(), 'mitterflow.sqlite'));
   settings = loadSettings(store.getSettingsJson());
   store.saveSettingsJson(settings);

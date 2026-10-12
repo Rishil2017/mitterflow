@@ -242,13 +242,15 @@ textarea {
   width: 100%;
   resize: vertical;
 }
-label.field {
+label.field,
+div.field {
   display: flex;
   flex-direction: column;
   gap: 5px;
   font-weight: 500;
 }
 label.field > span.hint,
+div.field > span.hint,
 .hint {
   font-weight: 400;
   color: var(--muted);

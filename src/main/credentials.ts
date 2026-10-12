@@ -50,8 +50,13 @@ export class CredentialStore {
     return value;
   }
 
+  /**
+   * Whether a key is stored, without decrypting it. Decrypting touches the Keychain, which can show a
+   * system prompt and block the main thread, so status checks must never do it.
+   */
   has(name: CredentialName): boolean {
-    return !!this.get(name);
+    if (this.cache.has(name)) return !!this.cache.get(name);
+    return !!this.readAll()[name];
   }
 
   set(name: CredentialName, value: string): void {

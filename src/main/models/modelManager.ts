@@ -29,7 +29,7 @@ export const MODEL_CATALOG: CatalogEntry[] = [
     file: 'ggml-large-v3-turbo-q5_0.bin',
     sizeBytes: 574_041_195,
     sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2',
-    notes: 'Recommended. Best balance of accuracy and speed on Apple Silicon; multilingual (English, Hindi, Gujarati).',
+    notes: 'Recommended. Fast on Apple Silicon. Measured: English 5% WER, Hindi ~10% CER; Gujarati poor (~69% CER).',
     recommended: true,
   },
   {
@@ -38,7 +38,7 @@ export const MODEL_CATALOG: CatalogEntry[] = [
     file: 'ggml-large-v3-turbo-q8_0.bin',
     sizeBytes: 874_188_075,
     sha256: '317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1',
-    notes: 'Slightly higher fidelity than q5_0, larger download.',
+    notes: 'Larger quantization of the same model. Measured Gujarati ~59% CER.',
     recommended: false,
   },
   {
@@ -47,7 +47,7 @@ export const MODEL_CATALOG: CatalogEntry[] = [
     file: 'ggml-large-v3-q5_0.bin',
     sizeBytes: 1_081_140_203,
     sha256: 'd75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1',
-    notes: 'Full large-v3 decoder. Slower; may help low-resource languages such as Gujarati.',
+    notes: 'Full decoder. Best measured Gujarati (~50% CER, still poor) but slower than real time on an M4.',
     recommended: false,
   },
   {

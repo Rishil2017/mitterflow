@@ -1,6 +1,6 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import type { ProviderReadiness } from '../../shared/types';
 import { AsrError, stripNonSpeechTags, type AsrProvider, type TranscribeOptions, type Transcript } from './types';
 
@@ -34,6 +34,24 @@ export interface WhisperServerOptions {
   log: (msg: string) => void;
   /** Max time to wait for the model to load. */
   loadTimeoutMs?: number;
+  /** Records the sidecar pid so a server orphaned by a crash can be cleaned up on the next launch. */
+  pidFile?: string;
+}
+
+/** Kill a whisper-server left behind by a previous crash (only if the pid still belongs to whisper-server). */
+export function reapOrphanedServer(pidFile: string, binaryPath: string): boolean {
+  try {
+    if (!existsSync(pidFile)) return false;
+    const pid = Number(readFileSync(pidFile, 'utf8').trim());
+    unlinkSync(pidFile);
+    if (!Number.isInteger(pid) || pid <= 1) return false;
+    const cmd = execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).trim();
+    if (!cmd.startsWith(binaryPath)) return false;
+    process.kill(pid, 'SIGTERM');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -95,6 +113,7 @@ export class WhisperServerProvider implements AsrProvider {
     this.opts.log(`starting whisper-server on 127.0.0.1:${this.port}`);
     const proc = spawn(this.opts.binaryPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     this.proc = proc;
+    if (this.opts.pidFile && proc.pid) writeFileSync(this.opts.pidFile, String(proc.pid));
     const remember = (chunk: Buffer) => {
       for (const line of chunk.toString('utf8').split('\n')) {
         if (!line.trim()) continue;
@@ -107,6 +126,7 @@ export class WhisperServerProvider implements AsrProvider {
     const exited = new Promise<number | null>((resolve) => proc.once('exit', (code) => resolve(code)));
     proc.once('exit', (code, signal) => {
       if (this.proc === proc) this.proc = null;
+      if (this.opts.pidFile && existsSync(this.opts.pidFile) && readFileSync(this.opts.pidFile, 'utf8').trim() === String(proc.pid)) unlinkSync(this.opts.pidFile);
       if (!this.disposed) {
         const detail = `whisper-server exited (${signal ?? code}). ${this.lastError()}`.trim();
         this.state = { state: 'error', detail };

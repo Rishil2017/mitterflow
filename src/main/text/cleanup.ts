@@ -140,6 +140,7 @@ export function formatOrdinalList(text: string): string {
 }
 
 export function fixPunctuationSpacing(text: string, technical: boolean): string {
+  text = text.replace(/\b(\d+) (st|nd|rd|th)\b/g, '$1$2'); // "14 th" → "14th"
   if (technical) return text.replace(/ +([,!?;])(?=\s|$)/g, '$1');
   return text
     .replace(/ +([,.!?;:।])/g, '$1')

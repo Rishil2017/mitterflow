@@ -45,6 +45,9 @@ describe('offline cleanup', () => {
   it('does not invent a list from two ordinals', () => {
     expect(formatOrdinalList('first come first served')).toBe('first come first served');
   });
+  it('rejoins split ordinal suffixes', () => {
+    expect(cleanupText('until Monday the 14 th', opts)).toBe('Until Monday the 14th.');
+  });
   it('capitalizes and terminates English sentences', () => {
     expect(cleanupText('hello there how are you', opts)).toBe('Hello there how are you.');
   });

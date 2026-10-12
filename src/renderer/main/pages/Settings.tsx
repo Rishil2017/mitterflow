@@ -138,9 +138,9 @@ export function SettingsPage() {
               <option value="auto">Detect automatically</option>
               <option value="en">English</option>
               <option value="hi">Hindi (हिन्दी)</option>
-              <option value="gu">Gujarati (ગુજરાતી)</option>
+              <option value="gu">Gujarati (ગુજરાતી) — experimental</option>
             </select>
-            <span className="hint">For mixed Hindi-English, “Hindi” or “Detect” — see the test report for measured results.</span>
+            <span className="hint">Choosing the language is faster and more accurate than detection. For Hindi-English mix, pick Hindi and a script below. Gujarati accuracy is low with local models.</span>
           </label>
           <label className="field">
             Hindi output script

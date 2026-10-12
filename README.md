@@ -40,7 +40,7 @@ Tests and evaluation:
 
 ```bash
 npm run typecheck
-npm test                                    # 77 unit tests (Vitest)
+npm test                                    # 79 unit tests (Vitest)
 python3 -I scripts/fetch-eval-fixtures.py   # FLEURS (CC-BY-4.0) + TTS clips → tests/fixtures/audio (not committed)
 npm run eval:asr                            # accuracy/latency → tests/results/
 ```

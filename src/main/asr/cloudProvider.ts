@@ -21,12 +21,15 @@ export class CloudAsrProvider implements AsrProvider {
 
   constructor(private readonly opts: CloudAsrOptions) {}
 
+  /** Status must not decrypt the key (Keychain access can prompt and block); presence is enough. */
+  hasKey: () => boolean = () => true;
+
   get label(): string {
     return `Cloud · ${this.opts.presetLabel} · ${this.opts.model}`;
   }
 
   readiness(): ProviderReadiness {
-    if (!this.opts.getApiKey()) return { state: 'not-configured', detail: 'No API key saved for cloud recognition' };
+    if (!this.hasKey()) return { state: 'not-configured', detail: 'No API key saved for cloud recognition' };
     return { state: 'ready', detail: `Audio is uploaded to ${new URL(this.opts.baseUrl).host}` };
   }
 

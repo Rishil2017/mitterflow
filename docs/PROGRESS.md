@@ -12,7 +12,7 @@ _Last updated: 2026-10-12_
 5. Mitterflow app: session state machine, controller, capture window, overlay, tray, Swift helper (hold-to-talk tap,
    focus/secure checks, confirmed paste with clipboard restore), offline cleanup, dictionary, snippets, history,
    settings, onboarding, model manager, BYOK cloud ASR, optional LLM cleanup with output guard.
-6. Unit tests (Vitest, 77): state machine, controller (cancel/no double insertion/failures/recovery), text pipeline,
+6. Unit tests (Vitest, 79): state machine, controller (cancel/no double insertion/failures/recovery), text pipeline,
    storage/migrations, providers (mocked HTTP), downloads (checksum/resume).
 7. Verified on the real Mac: dev and packaged app start; model warm-up; live microphone → whisper → transcript
    (speaker-to-mic test). Packaged ad-hoc `release/mac-arm64/Mitterflow.app`.
