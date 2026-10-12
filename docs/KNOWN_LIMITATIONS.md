@@ -14,8 +14,8 @@
 | Artifact | Path | Notes |
 |---|---|---|
 | macOS app (arm64) | `release/mac-arm64/Mitterflow.app` | Ad-hoc signed, not notarized |
-| macOS DMG | `release/Mitterflow-0.1.0-arm64.dmg` | Same app; Gatekeeper will warn on other Macs |
-| macOS ZIP | `release/Mitterflow-0.1.0-arm64-mac.zip` | Same app |
+| macOS DMG | `release/Mitterflow-0.1.0-arm64.dmg` | Same app; Gatekeeper will warn on other Macs. SHA-256 `52bb38e0cbc1bfe21c963681d92cbad45f191ba5185474f6cb8814812c73002e` |
+| macOS ZIP | `release/Mitterflow-0.1.0-arm64-mac.zip` | Same app. SHA-256 `0accd91cba4cf77de15b305681492bf356cef390459c9e4ca4a78786813d9d30` |
 | Windows installer | not produced | Packaging config exists (`build.win`, NSIS); no Windows binaries or Windows test machine |
 
 ## Platform
@@ -62,6 +62,15 @@
 
 - History is plain SQLite and **not encrypted**.
 - Retry requires saved audio, which is off by default.
+
+## Release steps not done (need the owner's credentials)
+
+1. Developer ID Application certificate in the login keychain; set `build.mac.identity` to it.
+2. `build.mac.hardenedRuntime: true` (entitlements in `build/entitlements/mac.plist` already list audio input and JIT).
+3. Notarize (`notarize` options or `xcrun notarytool submit … --wait`) and staple.
+4. Sign the Windows installer with a code-signing certificate after building and testing on Windows.
+
+Do not disable Gatekeeper to run the local build; open it once with right-click → Open if macOS blocks it.
 
 ## Dependencies
 

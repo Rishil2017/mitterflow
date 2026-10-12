@@ -18,6 +18,10 @@ _Last updated: 2026-10-12_
    (speaker-to-mic test). Packaged ad-hoc `release/mac-arm64/Mitterflow.app`.
 8. Accuracy/latency evaluation with FLEURS (real speech) and TTS fixtures → `tests/results/`, `docs/TEST_REPORT.md`.
 
+9. Fixed after real use: premature hold-to-talk release (stale-key check), Keychain prompt blocking the UI,
+   self-target detection, orphaned whisper-server after a crash, mic-permission timeout, late mic stream after
+   cancel, whisper non-speech hallucinations, Devanagari mark/danda normalization.
+
 ## Blocked / needs the user
 
 - Granting Microphone, Accessibility and Input Monitoring to `Mitterflow.app` (macOS permission prompts).
