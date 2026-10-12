@@ -31,13 +31,26 @@ export function applyDictionary(text: string, entries: DictionaryEntry[]): { tex
   return { text: out, replacements: count };
 }
 
-/** Vocabulary hint passed to the recognizer (Whisper "prompt"). Bounded so it never dominates. */
-export function dictionaryPrompt(entries: DictionaryEntry[], maxChars = 600): string {
+export type HintScript = 'any' | 'latin' | 'devanagari' | 'gujarati';
+
+function termScript(term: string): HintScript {
+  if (/\p{Script=Gujarati}/u.test(term)) return 'gujarati';
+  if (/\p{Script=Devanagari}/u.test(term)) return 'devanagari';
+  return 'latin';
+}
+
+/**
+ * Vocabulary hint passed to the recognizer (Whisper "prompt"). Bounded so it never dominates.
+ * Only terms written in the expected output script are included: Latin-script names in the hint
+ * pull Hindi/Gujarati output toward Latin letters (measured), so they are left out for those languages.
+ */
+export function dictionaryPrompt(entries: DictionaryEntry[], maxChars = 600, script: HintScript = 'any'): string {
   const words: string[] = [];
   let len = 0;
   for (const e of entries) {
     const term = (e.replacement || e.phrase).trim();
     if (!term || words.includes(term)) continue;
+    if (script !== 'any' && termScript(term) !== script) continue;
     if (len + term.length + 2 > maxChars) break;
     words.push(term);
     len += term.length + 2;

@@ -93,7 +93,7 @@
           ]
         }
       ],
-      "identity": "-",
+      "identity": null,
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "entitlements": "build/entitlements/mac.plist",
@@ -144,6 +144,7 @@
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Mitterflow",
       "uninstallDisplayName": "Mitterflow"
-    }
+    },
+    "afterSign": "scripts/after-sign.cjs"
   }
 }

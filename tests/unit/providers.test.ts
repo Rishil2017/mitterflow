@@ -148,3 +148,21 @@ describe('model manager (mocked download)', () => {
     expect(MODEL_CATALOG.every((m) => !/\.en[.-]/.test(m.file))).toBe(true);
   });
 });
+
+describe('pause-based chunking', () => {
+  it('keeps short audio whole and splits long audio at the quietest point, losing no samples', async () => {
+    const { splitAtPauses } = await import('../../src/main/audio/chunk');
+    const sr = 16000;
+    const loud = (sec: number) => Int16Array.from({ length: sec * sr }, (_, i) => Math.round(8000 * Math.sin(i / 3)));
+    expect(splitAtPauses(loud(8))).toHaveLength(1);
+    const audio = new Int16Array(30 * sr);
+    audio.set(loud(9), 0);
+    audio.set(loud(20), Math.round(9.5 * sr)); // 0.5 s pause at 9–9.5 s
+    const pieces = splitAtPauses(audio, { maxSec: 12, minSec: 5 });
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces.every((p) => p.length <= 12 * sr)).toBe(true);
+    expect(pieces.reduce((n, p) => n + p.length, 0)).toBe(audio.length);
+    expect(pieces[0].length / sr).toBeGreaterThan(9);
+    expect(pieces[0].length / sr).toBeLessThan(9.6);
+  });
+});

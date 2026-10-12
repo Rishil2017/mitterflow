@@ -56,6 +56,8 @@ export const SettingsSchema = z.object({
     /** Whisper "translate" task: output English regardless of spoken language. Off unless the user enables it. */
     translateToEnglish: z.boolean(),
     threads: z.number().int().min(1).max(32),
+    /** Language-specialised models used automatically when that language is selected (null = main model). */
+    languageModels: z.object({ gu: z.string().max(64).nullable(), hi: z.string().max(64).nullable() }),
     cloud: z.object({
       preset: z.enum(['openai', 'groq', 'custom']),
       baseUrl: z.string().url().max(512),
@@ -134,6 +136,7 @@ export const DEFAULT_SETTINGS: Settings = {
     hindiScript: 'devanagari',
     translateToEnglish: false,
     threads: 4,
+    languageModels: { gu: 'gujarati-medium-iitm-q5_0', hi: 'hindi-medium-iitm-q5_0' },
     cloud: { preset: 'openai', ...CLOUD_ASR_PRESETS.openai, timeoutSec: 30 },
   },
   output: {

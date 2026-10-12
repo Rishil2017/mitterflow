@@ -32,7 +32,7 @@ describe('offline cleanup', () => {
     expect(removeStutters('I I think the the plan is very very good')).toBe('I think the plan is very very good');
   });
   it('keeps Hindi reduplication intact', () => {
-    expect(cleanupText('धीरे धीरे चलो', opts)).toBe('धीरे धीरे चलो');
+    expect(cleanupText('धीरे धीरे चलो', opts)).toBe('धीरे धीरे चलो।');
   });
   it('re-attaches detached Devanagari vowel signs and uses the danda for Hindi sentences', () => {
     expect(cleanupText('कृपया रिपोर्ट तैयार रखे ं.', opts)).toBe('कृपया रिपोर्ट तैयार रखें।');
@@ -45,15 +45,19 @@ describe('offline cleanup', () => {
   it('does not invent a list from two ordinals', () => {
     expect(formatOrdinalList('first come first served')).toBe('first come first served');
   });
+  it('ends a sentence after an amount', () => {
+    expect(cleanupText('Hi Priya, the invoice total is $420 not $500', opts)).toBe('Hi Priya, the invoice total is $420 not $500.');
+  });
   it('rejoins split ordinal suffixes', () => {
     expect(cleanupText('until Monday the 14 th', opts)).toBe('Until Monday the 14th.');
   });
   it('capitalizes and terminates English sentences', () => {
     expect(cleanupText('hello there how are you', opts)).toBe('Hello there how are you.');
   });
-  it('does not add English punctuation to Devanagari or Gujarati', () => {
-    expect(cleanupText('मैं कल आऊंगा', opts)).toBe('मैं कल आऊंगा');
-    expect(cleanupText('હું કાલે આવીશ', opts)).toBe('હું કાલે આવીશ');
+  it('ends Hindi sentences with a danda and Gujarati sentences with a period', () => {
+    expect(cleanupText('मैं आज दफ्तर नहीं आऊंगा', opts)).toBe('मैं आज दफ्तर नहीं आऊंगा।');
+    expect(cleanupText('હું કાલે આવીશ', opts)).toBe('હું કાલે આવીશ.');
+    expect(cleanupText('ठीक है', opts)).toBe('ठीक है'); // very short replies stay as spoken
   });
   it('does not answer or execute dictated questions/commands', () => {
     const q = 'what is the capital of France';
@@ -102,6 +106,13 @@ describe('dictionary', () => {
   });
   it('treats regex characters literally', () => {
     expect(applyDictionary('use c++ daily', [dict('c++', 'C++')]).text).toBe('use C++ daily');
+  });
+  it('only hints terms in the expected output script', () => {
+    const list = [dict('Rishel', 'Rishil'), dict('રિશિલ', ''), dict('ऋषिल', '')];
+    expect(dictionaryPrompt(list, 600, 'gujarati')).toBe('રિશિલ');
+    expect(dictionaryPrompt(list, 600, 'devanagari')).toBe('ऋषिल');
+    expect(dictionaryPrompt(list, 600, 'latin')).toBe('Rishil');
+    expect(dictionaryPrompt(list, 600)).toBe('Rishil, રિશિલ, ऋषिल');
   });
   it('builds a bounded recognition prompt', () => {
     const p = dictionaryPrompt([dict('kubectl', ''), dict('mitter flow', 'Mitterflow')]);

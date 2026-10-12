@@ -71,6 +71,14 @@ function notify(title: string, body: string): void {
 
 function modelPathFromSettings(s: Settings): { path: string; label: string } {
   if (s.asr.customModelPath) return { path: s.asr.customModelPath, label: `Custom model (${s.asr.customModelPath.split(/[\\/]/).pop()})` };
+  // A language-specialised model is used when that language is selected and the model is installed.
+  // The Hindi specialist writes everything in Devanagari, so it is only used when that script is wanted.
+  const lang = s.asr.language === 'gu' || (s.asr.language === 'hi' && s.asr.hindiScript === 'devanagari') ? s.asr.language : null;
+  const special = lang ? s.asr.languageModels[lang] : null;
+  if (special && models.isInstalled(special)) {
+    const e = MODEL_CATALOG.find((m) => m.id === special)!;
+    return { path: models.pathFor(special)!, label: e.label };
+  }
   const entry = MODEL_CATALOG.find((m) => m.id === s.asr.localModelId) ?? MODEL_CATALOG[0];
   return { path: models.pathFor(entry.id)!, label: entry.label };
 }
@@ -264,7 +272,7 @@ const handlers: Record<InvokeMethod, Handler> = {
     nativeTheme.themeSource = settings.ui.theme;
     if (prev.ui.openAtLogin !== next.ui.openAtLogin && app.isPackaged) app.setLoginItemSettings({ openAtLogin: next.ui.openAtLogin });
     if (prev.history.retentionDays !== next.history.retentionDays || prev.history.keepAudio !== next.history.keepAudio) enforceRetention();
-    if (prev.asr.provider !== next.asr.provider || prev.asr.localModelId !== next.asr.localModelId || prev.asr.customModelPath !== next.asr.customModelPath || prev.asr.threads !== next.asr.threads) {
+    if (prev.asr.provider !== next.asr.provider || prev.asr.localModelId !== next.asr.localModelId || prev.asr.customModelPath !== next.asr.customModelPath || prev.asr.threads !== next.asr.threads || prev.asr.language !== next.asr.language || prev.asr.hindiScript !== next.asr.hindiScript || JSON.stringify(prev.asr.languageModels) !== JSON.stringify(next.asr.languageModels)) {
       const p = getAsr();
       if (!p.isCloud && p.readiness().state !== 'not-configured') void p.warmUp().catch(() => undefined).finally(() => emitEvent({ type: 'status' }));
     }

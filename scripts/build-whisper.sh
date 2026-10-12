@@ -16,7 +16,7 @@ GEN=(); command -v ninja >/dev/null && GEN=(-G Ninja)
 EXTRA=()
 if [[ "$(uname)" == "Darwin" ]]; then EXTRA=(-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0); fi
 cmake -B build "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=ON -DWHISPER_BUILD_EXAMPLES=ON "${EXTRA[@]}" >/dev/null
-cmake --build build -j --target whisper-server whisper-cli >/dev/null
+cmake --build build -j --target whisper-server whisper-cli whisper-quantize >/dev/null
 cd ../..
 mkdir -p resources/bin resources/licenses
 cp vendor/whisper.cpp/build/bin/whisper-server resources/bin/whisper-server

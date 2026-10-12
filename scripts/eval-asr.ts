@@ -16,6 +16,9 @@ const MODEL_LABEL = process.env.MODEL_LABEL ?? 'large-v3-turbo-q5_0';
 const HINGLISH_HINT = 'Haan, main kal office aaunga. Meeting 10 baje hai, please report ready rakhna.';
 const MIXED_HINT = 'कल की meeting 10 बजे है, please report ready रखना।';
 const SETS = process.env.SETS?.split(',');
+const BEAM = Number(process.env.BEAM ?? '1');
+// Neutral, correctly spelled example sentences (not taken from any fixture) used as script/spelling hints.
+const NATIVE_HINTS: Record<string, string> = { hi: 'नमस्ते, आप कैसे हैं? आज मौसम अच्छा है।', gu: 'નમસ્તે, તમે કેમ છો? આજે હવામાન સરસ છે.' };
 
 export function normalize(s: string): string {
   return s
@@ -46,6 +49,8 @@ async function main() {
   // Conditions: explicit language and auto-detect; for mixed speech also the Roman-script hint.
   const conditions = (it: Item) => {
     const base = it.lang === 'mixed' ? [{ name: 'hi', language: 'hi', prompt: '' }] : [{ name: it.lang, language: it.lang, prompt: '' }];
+    if (process.env.NATIVE_HINT && NATIVE_HINTS[it.lang]) base.push({ name: `${it.lang}+native-hint`, language: it.lang, prompt: NATIVE_HINTS[it.lang] });
+    if (process.env.ONLY_EXPLICIT) return base;
     base.push({ name: 'auto', language: 'auto', prompt: '' });
     if (it.lang === 'mixed' || it.lang === 'hi') {
       base.push({ name: 'hi+roman-hint', language: 'hi', prompt: HINGLISH_HINT });
@@ -59,7 +64,7 @@ async function main() {
     const audioSec = (wav.length - 44) / 32000;
     for (const c of conditions(it)) {
       const s = performance.now();
-      const r = await provider.transcribe(wav, { language: c.language, prompt: c.prompt, translateToEnglish: false, signal: new AbortController().signal });
+      const r = await provider.transcribe(wav, { language: c.language, prompt: c.prompt, translateToEnglish: false, signal: new AbortController().signal, beamSize: BEAM });
       const asrMs = performance.now() - s;
       const clean = runOfflinePipeline(r.text, DEFAULT_SETTINGS, [], []).text;
       rows.push({ set: it.set, kind: it.kind, lang: it.lang, condition: c.name, file: it.path, audioSec: +audioSec.toFixed(2), asrMs: Math.round(asrMs), rtf: +(asrMs / 1000 / audioSec).toFixed(3), detected: r.language, script: dominantScript(r.text), wer: +wer(it.expected, r.text).toFixed(3), cer: +cer(it.expected, r.text).toFixed(3), expected: it.expected, raw: r.text, clean });
@@ -85,7 +90,7 @@ async function main() {
   const out = join(process.cwd(), 'tests', 'results');
   mkdirSync(out, { recursive: true });
   const stamp = new Date().toISOString().slice(0, 10);
-  const meta = { date: new Date().toISOString(), model: MODEL_LABEL, modelPath: MODEL, coldLoadMs: Math.round(loadMs), host: process.platform + '/' + process.arch, note: 'Warm latency: model loaded once before the first clip. WER/CER after lower-casing and removing punctuation; digits vs. spelled-out numbers are NOT normalized.' };
+  const meta = { date: new Date().toISOString(), model: MODEL_LABEL, beam: BEAM, modelPath: MODEL, coldLoadMs: Math.round(loadMs), host: process.platform + '/' + process.arch, note: 'Warm latency: model loaded once before the first clip. WER/CER after lower-casing and removing punctuation; digits vs. spelled-out numbers are NOT normalized.' };
   writeFileSync(join(out, `asr-eval-${MODEL_LABEL}-${stamp}.json`), JSON.stringify({ meta, summary, rows }, null, 1));
   console.log('\n' + JSON.stringify(meta));
   console.table(summary.map(({ detected, outputScript, kind, ...rest }) => ({ ...rest, detected: JSON.stringify(detected), script: JSON.stringify(outputScript) })));

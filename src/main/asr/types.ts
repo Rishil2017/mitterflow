@@ -7,6 +7,8 @@ export interface TranscribeOptions {
   prompt: string;
   translateToEnglish: boolean;
   signal: AbortSignal;
+  /** Beam search width for local recognition (1 = greedy, fastest). */
+  beamSize?: number;
 }
 
 export interface Transcript {

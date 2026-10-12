@@ -161,13 +161,20 @@ export function capitalizeSentences(text: string): string {
   return out;
 }
 
-/** Add a final period to Latin-script text that ends without punctuation (Indic scripts are left as-is). */
+/**
+ * End an unpunctuated sentence: "." for Latin and Gujarati, "।" for Hindi (Devanagari). Some recognizers
+ * (the Indic specialist models) emit no punctuation at all.
+ */
 export function ensureTerminalPunctuation(text: string): string {
   if (!text || /[.!?।:;…"')\]]$/.test(text) || text.includes('\n')) return text;
+  const lastChar = [...text].pop() ?? '';
+  if (/[\p{Script=Devanagari}]/u.test(lastChar) && text.split(/\s+/).length >= 3) return text + '।';
+  if (/[\p{Script=Gujarati}]/u.test(lastChar) && text.split(/\s+/).length >= 3) return text + '.';
   if (dominantScript(text) !== 'latin') return text;
   const words = text.split(/\s+/).length;
   const last = text.split(/\s+/).pop() ?? '';
-  if (words < 3 || looksTechnical(last)) return text;
+  const currency = /^[$€£₹]\d[\d,.]*$/.test(last.replace(/[,]$/, ''));
+  if (words < 3 || (looksTechnical(last) && !currency)) return text;
   return text + '.';
 }
 

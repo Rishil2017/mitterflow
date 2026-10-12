@@ -2,6 +2,8 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import type { ProviderReadiness } from '../../shared/types';
+import { decodeWav, encodeWav } from '../audio/wav';
+import { splitAtPauses } from '../audio/chunk';
 import { AsrError, stripNonSpeechTags, type AsrProvider, type TranscribeOptions, type Transcript } from './types';
 
 /** whisper.cpp reports full language names in verbose_json. */
@@ -36,6 +38,8 @@ export interface WhisperServerOptions {
   loadTimeoutMs?: number;
   /** Records the sidecar pid so a server orphaned by a crash can be cleaned up on the next launch. */
   pidFile?: string;
+  /** Recordings longer than this are recognized in pieces split at pauses. */
+  maxChunkSec?: number;
 }
 
 /** Kill a whisper-server left behind by a previous crash (only if the pid still belongs to whisper-server). */
@@ -166,7 +170,36 @@ export class WhisperServerProvider implements AsrProvider {
     return (interesting.length ? interesting : this.stderrTail).slice(-3).join(' | ');
   }
 
+  /**
+   * Long recordings are split at pauses into pieces of at most `maxChunkSec` and recognized in order,
+   * so scripts that need many tokens per letter (Gujarati, Devanagari) are not truncated at 448 tokens.
+   */
   async transcribe(wav: Buffer, opts: TranscribeOptions): Promise<Transcript> {
+    const maxChunkSec = this.opts.maxChunkSec ?? 12;
+    let samples: Int16Array;
+    try {
+      samples = decodeWav(wav).samples;
+    } catch {
+      return this.transcribeOne(wav, opts);
+    }
+    const pieces = splitAtPauses(samples, { maxSec: maxChunkSec });
+    if (pieces.length === 1) return this.transcribeOne(wav, opts);
+    const results: Transcript[] = [];
+    for (const piece of pieces) {
+      if (opts.signal.aborted) throw new AsrError('Cancelled', 'cancelled');
+      results.push(await this.transcribeOne(encodeWav(piece), opts));
+    }
+    const probs = results.map((r) => r.noSpeechProb).filter((p): p is number => p !== null);
+    return {
+      text: results.map((r) => r.text).filter(Boolean).join(' '),
+      language: results.find((r) => r.language)?.language ?? null,
+      noSpeechProb: probs.length ? Math.min(...probs) : null,
+      provider: results[0].provider,
+      model: results[0].model,
+    };
+  }
+
+  private async transcribeOne(wav: Buffer, opts: TranscribeOptions): Promise<Transcript> {
     // whisper-server processes one request at a time; serialize to keep cancellation simple.
     const run = async (): Promise<Transcript> => {
       if (opts.signal.aborted) throw new AsrError('Cancelled', 'cancelled');
@@ -176,9 +209,15 @@ export class WhisperServerProvider implements AsrProvider {
       form.append('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'audio.wav');
       form.append('response_format', 'verbose_json');
       form.append('temperature', '0');
+      // Dictation needs no timestamps; timestamp decoding also derails models fine-tuned without them.
+      if (process.env.MITTERFLOW_TIMESTAMPS !== '1') form.append('no_timestamps', 'true');
       form.append('language', opts.language || 'auto');
       if (opts.prompt) form.append('prompt', opts.prompt);
       if (opts.translateToEnglish) form.append('translate', 'true');
+      if (opts.beamSize && opts.beamSize > 1) {
+        form.append('beam_size', String(opts.beamSize));
+        form.append('best_of', String(opts.beamSize));
+      }
       let res: Response;
       try {
         res = await fetch(`http://127.0.0.1:${this.port}/inference`, { method: 'POST', body: form, signal: opts.signal });
@@ -191,7 +230,8 @@ export class WhisperServerProvider implements AsrProvider {
       if (body.error) throw new AsrError(`Local recognizer error: ${body.error}`, 'server');
       const probs = (body.segments ?? []).map((s) => s.no_speech_prob).filter((p): p is number => typeof p === 'number');
       return {
-        text: stripNonSpeechTags(body.text ?? ''),
+        // U+FFFD appears when generation stops inside a multi-byte letter; never insert it.
+        text: stripNonSpeechTags((body.text ?? '').replace(/\uFFFD/g, '')),
         language: languageCode(body.language),
         noSpeechProb: probs.length ? Math.min(...probs) : null,
         provider: 'whisper.cpp (local)',

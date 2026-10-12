@@ -346,10 +346,15 @@ export class DictationController extends EventEmitter {
   // ---------- helpers ----------
 
   private recognitionPrompt(settings: Settings): string {
-    const vocab = dictionaryPrompt(this.deps.getDictionary());
-    const hindiish = settings.asr.language === 'hi' || settings.asr.language === 'auto';
+    const lang = settings.asr.language;
+    const hindiScript = settings.asr.hindiScript;
+    // Dictionary hints must match the script the output should be in (see dictionaryPrompt).
+    const hintScript =
+      lang === 'en' ? 'latin' : lang === 'gu' ? 'gujarati' : lang === 'hi' && hindiScript === 'devanagari' ? 'devanagari' : 'any';
+    const vocab = dictionaryPrompt(this.deps.getDictionary(), 600, hintScript);
+    const hindiish = lang === 'hi' || lang === 'auto';
     // A short example sentence in the desired script steers Whisper's output script. It is a hint, not an instruction.
-    const scriptHint = !hindiish ? '' : settings.asr.hindiScript === 'mixed' ? MIXED_SCRIPT_HINT : settings.asr.hindiScript === 'roman' ? ROMAN_SCRIPT_HINT : '';
+    const scriptHint = !hindiish ? '' : hindiScript === 'mixed' ? MIXED_SCRIPT_HINT : hindiScript === 'roman' ? ROMAN_SCRIPT_HINT : '';
     return [scriptHint, vocab].filter(Boolean).join(' ');
   }
 

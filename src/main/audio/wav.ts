@@ -29,17 +29,29 @@ export function decodeWav(buf: Buffer): { samples: Int16Array; sampleRate: numbe
   let sampleRate = 0;
   let channels = 0;
   let bits = 0;
+  let format = 0;
   while (offset + 8 <= buf.length) {
     const id = buf.toString('ascii', offset, offset + 4);
     const size = buf.readUInt32LE(offset + 4);
     const body = offset + 8;
     if (id === 'fmt ') {
+      format = buf.readUInt16LE(body);
       channels = buf.readUInt16LE(body + 2);
       sampleRate = buf.readUInt32LE(body + 4);
       bits = buf.readUInt16LE(body + 14);
     } else if (id === 'data') {
-      if (bits !== 16 || channels !== 1) throw new Error(`Unsupported WAV format (${channels} ch, ${bits} bit)`);
       const end = Math.min(body + size, buf.length);
+      if (format === 3 && bits === 32 && channels === 1) {
+        // IEEE float mono → Int16
+        const n = Math.floor((end - body) / 4);
+        const out = new Int16Array(n);
+        for (let i = 0; i < n; i++) {
+          const v = Math.max(-1, Math.min(1, buf.readFloatLE(body + i * 4)));
+          out[i] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);
+        }
+        return { samples: out, sampleRate };
+      }
+      if (bits !== 16 || channels !== 1) throw new Error(`Unsupported WAV format (${channels} ch, ${bits} bit)`);
       const copy = Buffer.from(buf.subarray(body, end));
       return { samples: new Int16Array(copy.buffer, copy.byteOffset, Math.floor(copy.length / 2)), sampleRate };
     }

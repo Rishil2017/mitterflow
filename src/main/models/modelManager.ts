@@ -15,6 +15,10 @@ interface CatalogEntry {
   sha256: string;
   notes: string;
   recommended: boolean;
+  /** false: not hosted in ggml form; built locally with scripts/convert-indic-model.sh. */
+  downloadable?: boolean;
+  /** Language this model is specialised for; used automatically when that language is selected. */
+  language?: 'gu' | 'hi';
 }
 
 /**
@@ -67,6 +71,28 @@ export const MODEL_CATALOG: CatalogEntry[] = [
     sha256: 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb',
     notes: 'Small and fast for low-memory machines. Noticeably weaker for Hindi and Gujarati.',
     recommended: false,
+  },
+  {
+    id: 'gujarati-medium-iitm-q5_0',
+    label: 'Gujarati specialist (IIT Madras, medium q5_0)',
+    file: 'ggml-gujarati-medium-iitm-q5_0.bin',
+    sizeBytes: 539_212_467,
+    sha256: '0d539e6d025489e1412453f28852b46d806682b11afcefbee9e5aa1010375f5c',
+    notes: 'Whisper medium fine-tuned for Gujarati by IIT Madras SPRING Lab (vasista22/whisper-gujarati-medium, Apache-2.0), converted to ggml. Measured Gujarati CER 24% vs 69% for the default model; slower (~0.7× real time). Used automatically when Language is Gujarati.',
+    recommended: false,
+    downloadable: false,
+    language: 'gu',
+  },
+  {
+    id: 'hindi-medium-iitm-q5_0',
+    label: 'Hindi specialist (IIT Madras, medium q5_0)',
+    file: 'ggml-hindi-medium-iitm-q5_0.bin',
+    sizeBytes: 539_212_467,
+    sha256: 'edae1ef674e65459f525acaee536d4c120fdd15b351d2913457a001ae8b669ba',
+    notes: 'Whisper medium fine-tuned for Hindi by IIT Madras SPRING Lab (vasista22/whisper-hindi-medium, Apache-2.0), converted to ggml. Measured Hindi CER 3.7% vs 9.9% for the default model, with far fewer spelling errors; it writes no commas. Used when Language is Hindi with Devanagari script.',
+    recommended: false,
+    downloadable: false,
+    language: 'hi',
   },
   {
     id: 'base-q5_1',
@@ -143,6 +169,8 @@ export class ModelManager {
       url: modelUrl(e.file),
       notes: e.notes,
       recommended: e.recommended,
+      downloadable: e.downloadable !== false,
+      language: e.language ?? null,
       installed: this.isInstalled(e.id),
       verified: this.verified.has(e.id) ? true : null,
     }));
@@ -179,6 +207,7 @@ export class ModelManager {
   async download(id: string): Promise<void> {
     const e = this.entry(id);
     if (!e) throw new Error(`Unknown model ${id}`);
+    if (e.downloadable === false) throw new Error('This model is not hosted for download. Build it with scripts/convert-indic-model.sh (see README).');
     if (this.downloads.has(id)) return;
     const controller = new AbortController();
     this.downloads.set(id, controller);

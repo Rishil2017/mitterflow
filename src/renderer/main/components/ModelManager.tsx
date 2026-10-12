@@ -64,7 +64,7 @@ export function ModelManagerPanel() {
           </button>
         </div>
       )}
-      {models.map((m) => {
+      {models.filter((m) => !m.language).map((m) => {
         const p = progress[m.id];
         const downloading = p && (p.state === 'downloading' || p.state === 'verifying');
         const selected = !settings.asr.customModelPath && settings.asr.localModelId === m.id;
@@ -109,6 +109,34 @@ export function ModelManagerPanel() {
               </div>
             )}
             {p?.state === 'error' && <div className="notice danger">{p.error}</div>}
+          </div>
+        );
+      })}
+      <h2 style={{ marginTop: 10 }}>Language specialists</h2>
+      {models.filter((m) => m.language).map((m) => {
+        const lang = m.language as 'gu' | 'hi';
+        const enabled = settings.asr.languageModels[lang] === m.id;
+        return (
+          <div key={m.id} className="list-item">
+            <div className="row spread">
+              <label className="check">
+                <input type="checkbox" checked={enabled} disabled={!m.installed} onChange={(e) => void updateSettings({ asr: { languageModels: { [lang]: e.target.checked ? m.id : null } } })} />
+                <span>
+                  <strong>{m.label}</strong> <span className="badge accent">{lang === 'gu' ? 'Gujarati' : 'Hindi'}</span> <span className="meta">{mb(m.sizeBytes)}</span>
+                  <div className="hint">{m.notes}</div>
+                </span>
+              </label>
+              {m.installed ? (
+                <span className="badge ok">Installed{enabled ? ' · in use for ' + (lang === 'gu' ? 'Gujarati' : 'Hindi') : ''}</span>
+              ) : (
+                <span className="badge">Not installed</span>
+              )}
+            </div>
+            {!m.installed && (
+              <span className="hint">
+                Not hosted as a download. Build it once with <span className="mono">bash scripts/convert-indic-model.sh {lang === 'gu' ? 'gujarati' : 'hindi'}</span> (needs Python and ~8 GB of temporary disk).
+              </span>
+            )}
           </div>
         );
       })}
