@@ -30,6 +30,25 @@ let current: {
   source: MediaStreamAudioSourceNode;
 } | null = null;
 
+// The AudioContext and worklet module stay loaded between sessions (suspended while idle) so starting a
+// dictation only has to open the microphone. The microphone itself is never kept open between sessions.
+let warmCtx: Promise<AudioContext> | null = null;
+function audioContext(): Promise<AudioContext> {
+  if (!warmCtx) {
+    warmCtx = (async () => {
+      const ctx = new AudioContext({ sampleRate: 16000, latencyHint: 'interactive' });
+      await ctx.audioWorklet.addModule('/pcm-worklet.js');
+      await ctx.suspend();
+      return ctx;
+    })().catch((err) => {
+      warmCtx = null;
+      throw err;
+    });
+  }
+  return warmCtx;
+}
+void audioContext();
+
 async function listDevices(): Promise<Array<{ deviceId: string; label: string }>> {
   const devices = await navigator.mediaDevices.enumerateDevices();
   return devices
@@ -50,7 +69,7 @@ async function release(): Promise<void> {
   }
   for (const t of c.stream.getTracks()) t.stop();
   try {
-    await c.ctx.close();
+    await c.ctx.suspend();
   } catch {
     // already closed
   }
@@ -81,8 +100,7 @@ async function start(sessionId: string, deviceId: string | null): Promise<void> 
       throw err;
     }
   }
-  const ctx = new AudioContext({ sampleRate: 16000, latencyHint: 'interactive' });
-  await ctx.audioWorklet.addModule('/pcm-worklet.js');
+  const ctx = await audioContext();
   const source = ctx.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(ctx, 'pcm-capture', { numberOfInputs: 1, numberOfOutputs: 0 });
   source.connect(node);
@@ -98,7 +116,7 @@ async function start(sessionId: string, deviceId: string | null): Promise<void> 
       void release();
     }
   });
-  if (ctx.state === 'suspended') await ctx.resume();
+  if (ctx.state !== 'running') await ctx.resume();
   bridge.send({ type: 'started', sessionId, deviceLabel: track.label, usedFallbackDevice, sampleRate: ctx.sampleRate });
 }
 

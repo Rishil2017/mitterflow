@@ -78,8 +78,9 @@ export class DictationController extends EventEmitter {
 
   // ---------- inputs ----------
 
-  onHotkey(state: 'down' | 'up' | 'chord'): void {
+  onHotkey(state: 'down' | 'up' | 'chord', reason?: string): void {
     const phase = this.machine.phase;
+    if (state !== 'down' && this.live) this.deps.log(`hold-to-talk ${state}${reason ? ` (${reason})` : ''} after ${Math.round(this.now() - this.live.startedAt)} ms`);
     if (state === 'down') {
       if (phase === 'idle') void this.start('push-to-talk');
       else if (phase !== 'recording') this.flash('Still finishing the previous dictation…');
@@ -137,7 +138,9 @@ export class DictationController extends EventEmitter {
     this.startOverlayTicker();
     void asr.warmUp().catch(() => undefined); // load the model while the user speaks
     try {
+      const tCap = this.now();
       const info = await this.deps.capture.start(id, settings.audio.deviceId);
+      this.deps.log(`session ${id.slice(0, 8)} microphone open after ${Math.round(this.now() - tCap)} ms`);
       if (info.usedFallbackDevice) this.deps.notify('Microphone not found', `Using ${info.deviceLabel || 'the system default microphone'} instead.`);
     } catch (err) {
       if (this.machine.isCurrent(id)) this.fail(id, (err as Error).message);
@@ -173,6 +176,12 @@ export class DictationController extends EventEmitter {
     if (!this.machine.isCurrent(id, 'transcribing')) return;
 
     const verdict = checkSpeechPresence(pcm, { minDurationMs: settings.audio.minDurationMs, silenceThresholdDb: settings.audio.silenceThresholdDb });
+    if (!verdict.ok && verdict.reason === 'too-short' && (timings.recordingMs ?? 0) < 400) {
+      // An accidental tap of the shortcut: end quietly instead of showing an error.
+      this.fail(id, 'Recording too short.', `${verdict.detail} Key held ${Math.round(timings.recordingMs ?? 0)} ms.`, true);
+      this.deps.overlay(HIDDEN);
+      return;
+    }
     if (!verdict.ok) {
       this.fail(id, verdict.reason === 'silent' ? 'No speech detected.' : 'Recording too short.', verdict.detail, true);
       return;

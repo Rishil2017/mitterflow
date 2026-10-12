@@ -516,7 +516,7 @@ app.whenReady().then(async () => {
   capture.on('devices-changed', () => emitEvent({ type: 'status' }));
 
   native.on('hotkey', (msg: { id: string; state: 'down' | 'up' | 'chord'; reason?: string }) => {
-    if (msg.id === 'ptt') controller.onHotkey(msg.state);
+    if (msg.id === 'ptt') controller.onHotkey(msg.state, msg.reason);
   });
   native.on('tap', () => emitEvent({ type: 'status' }));
   native.on('status', (running: boolean) => {

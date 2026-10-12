@@ -20,14 +20,9 @@
     "start": "electron .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "eval:asr": "node --experimental-strip-types scripts/eval-asr.ts",
+    "eval:asr": "esbuild scripts/eval-asr.ts --bundle --platform=node --format=cjs --outfile=.tools/eval-asr.cjs --log-level=warning && node .tools/eval-asr.cjs",
     "dist:mac": "npm run build:helper && npm run build:whisper && npm run build && electron-builder --mac --arm64 --publish never",
     "dist:win": "npm run build && electron-builder --win --x64 --publish never"
-  },
-  "dependencies": {
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
@@ -37,9 +32,12 @@
     "electron": "44.7.0",
     "electron-builder": "26.15.3",
     "esbuild": "0.28.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "typescript": "6.0.3",
     "vite": "8.3.4",
-    "vitest": "5.0.4"
+    "vitest": "5.0.4",
+    "zod": "4.6.6"
   },
   "build": {
     "appId": "app.mitterflow.desktop",
@@ -56,13 +54,6 @@
     ],
     "asar": true,
     "extraResources": [
-      {
-        "from": "resources/bin",
-        "to": "bin",
-        "filter": [
-          "**/*"
-        ]
-      },
       {
         "from": "resources/assets",
         "to": "assets",
@@ -111,7 +102,17 @@
       "extendInfo": {
         "LSUIElement": true,
         "NSMicrophoneUsageDescription": "Mitterflow uses the microphone only while you are dictating, to turn your speech into text."
-      }
+      },
+      "extraResources": [
+        {
+          "from": "resources/bin",
+          "to": "bin",
+          "filter": [
+            "mitterflow-helper",
+            "whisper-server"
+          ]
+        }
+      ]
     },
     "dmg": {
       "title": "Mitterflow ${version}",
@@ -127,7 +128,16 @@
           ]
         }
       ],
-      "artifactName": "Mitterflow-Setup-${version}-${arch}.${ext}"
+      "artifactName": "Mitterflow-Setup-${version}-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "resources/bin-win",
+          "to": "bin",
+          "filter": [
+            "*.exe"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,

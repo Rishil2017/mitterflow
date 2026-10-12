@@ -74,6 +74,17 @@ enum ModifierKey: String, CaseIterable {
         }
     }
 
+    /// Device-independent flag that is set while any key of this kind is held.
+    var genericFlag: CGEventFlags {
+        switch self {
+        case .leftControl, .rightControl: return .maskControl
+        case .leftShift, .rightShift: return .maskShift
+        case .leftOption, .rightOption: return .maskAlternate
+        case .leftCommand, .rightCommand: return .maskCommand
+        case .fn: return .maskSecondaryFn
+        }
+    }
+
     var keyCode: CGKeyCode {
         switch self {
         case .leftControl: return CGKeyCode(kVK_Control)
@@ -113,6 +124,7 @@ final class HotkeyMonitor {
     private var active: [String: (since: Date, chordReported: Bool)] = [:]
     private var keyHeld: [String: Bool] = [:]
     private var staleTimer: Timer?
+    private var staleReadings: [String: Int] = [:]
 
     var isRunning: Bool { tap != nil }
 
@@ -219,19 +231,27 @@ final class HotkeyMonitor {
         }
     }
 
-    /// Recover from missed key-up events (sleep, tap timeout, secure input) by reading the physical key state.
+    /// Recover from missed key-up events (sleep, tap timeout, secure input) by reading the current modifier state.
+    /// Modifier keys are checked through the session's flag state (the generic Option/Command/... bit), because
+    /// `keyState` is not reliable for modifier key codes. A key-up is only synthesized after two consecutive
+    /// "released" readings so a single racy read cannot end a recording.
     func checkStale() {
+        let flags = CGEventSource.flagsState(.combinedSessionState)
         for shortcut in shortcuts where active[shortcut.id] != nil {
-            var stillDown = shortcut.modifiers.allSatisfy {
-                CGEventSource.keyState(.combinedSessionState, key: $0.keyCode)
-            }
+            var stillDown = shortcut.modifiers.allSatisfy { flags.contains($0.genericFlag) }
             if let key = shortcut.keyCode {
                 stillDown = stillDown && CGEventSource.keyState(.combinedSessionState, key: key)
             }
-            if !stillDown {
-                active[shortcut.id] = nil
-                keyHeld[shortcut.id] = false
-                emit(["evt": "hotkey", "id": shortcut.id, "state": "up", "reason": "stale"])
+            if stillDown {
+                staleReadings[shortcut.id] = 0
+            } else {
+                staleReadings[shortcut.id, default: 0] += 1
+                if staleReadings[shortcut.id]! >= 2 {
+                    staleReadings[shortcut.id] = 0
+                    active[shortcut.id] = nil
+                    keyHeld[shortcut.id] = false
+                    emit(["evt": "hotkey", "id": shortcut.id, "state": "up", "reason": "stale"])
+                }
             }
         }
         if active.isEmpty {

@@ -24,6 +24,7 @@ export function cleanupText(input: string, opts: CleanupOptions): string {
   text = fixPunctuationSpacing(text, opts.technical);
   if (!opts.technical) text = capitalizeSentences(text);
   if (!opts.technical) text = ensureTerminalPunctuation(text);
+  text = devanagariDanda(text);
   if (opts.style === 'formal') text = expandContractions(text);
   if (opts.style === 'casual') text = casualize(text);
   return text.trim();
@@ -31,7 +32,10 @@ export function cleanupText(input: string, opts: CleanupOptions): string {
 
 export function normalizeWhitespace(text: string): string {
   return text
+    .normalize('NFC')
     .replace(/\r\n?/g, '\n')
+    // Whisper sometimes emits a detached vowel sign/anusvara ("रखे ं"); re-attach it to its letter.
+    .replace(/([\p{L}\p{M}])\s+(\p{M})/gu, "$1$2")
     .replace(/[ \t ]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .replace(/\n{3,}/g, '\n\n')
@@ -164,6 +168,14 @@ export function ensureTerminalPunctuation(text: string): string {
   const last = text.split(/\s+/).pop() ?? '';
   if (words < 3 || looksTechnical(last)) return text;
   return text + '.';
+}
+
+/**
+ * Whisper writes "." after Hindi sentences; Hindi convention is the danda "।".
+ * Applies only when the sentence ends in a Devanagari word (so mixed Hindi-English sentences ending in Hindi are included).
+ */
+export function devanagariDanda(text: string): string {
+  return text.replace(/([^.!?\n]+)\.(?=\s|$)/g, (m, sentence: string) => (/\p{Script=Devanagari}[\p{M}]*$/u.test(sentence) ? `${sentence}।` : m));
 }
 
 const CONTRACTIONS: Array<[RegExp, string]> = [

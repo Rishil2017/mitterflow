@@ -1,0 +1,65 @@
+{
+  "onboardingComplete": false,
+  "shortcuts": {
+    "pushToTalk": {
+      "modifiers": [
+        "rightOption"
+      ],
+      "keyCode": null
+    },
+    "toggle": "Control+Alt+Space",
+    "pasteLast": "Control+Alt+V"
+  },
+  "audio": {
+    "deviceId": null,
+    "deviceLabel": null,
+    "minDurationMs": 350,
+    "silenceThresholdDb": -55,
+    "maxRecordingSec": 300
+  },
+  "asr": {
+    "provider": "local",
+    "localModelId": "large-v3-turbo-q5_0",
+    "customModelPath": null,
+    "language": "auto",
+    "hindiScript": "devanagari",
+    "translateToEnglish": false,
+    "threads": 4,
+    "cloud": {
+      "preset": "openai",
+      "baseUrl": "https://api.openai.com/v1",
+      "model": "gpt-4o-mini-transcribe",
+      "timeoutSec": 30
+    }
+  },
+  "output": {
+    "mode": "clean",
+    "style": "none",
+    "technicalMode": false,
+    "spokenPunctuation": false,
+    "llm": {
+      "enabled": false,
+      "provider": "ollama",
+      "baseUrl": "http://127.0.0.1:11434",
+      "model": "qwen2.5:3b",
+      "timeoutSec": 20
+    }
+  },
+  "insertion": {
+    "method": "paste",
+    "restoreClipboard": true,
+    "pasteTimeoutMs": 1500,
+    "flattenNewlinesInTerminals": true
+  },
+  "history": {
+    "enabled": true,
+    "retentionDays": 30,
+    "keepAudio": false
+  },
+  "ui": {
+    "theme": "system",
+    "showOverlay": true,
+    "sounds": false,
+    "openAtLogin": false
+  }
+}

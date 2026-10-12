@@ -40,12 +40,16 @@ export class AsrError extends Error {
   }
 }
 
-/** Remove whisper non-speech annotations such as "[BLANK_AUDIO]", "[Music]", "(inaudible)". */
+/**
+ * Remove whisper non-speech annotations such as "[BLANK_AUDIO]", "[Music]", "(inaudible)", "*Painless Music*".
+ * Whisper emits these (or hallucinated captions) for silence/noise; dictated speech never contains them.
+ */
 export function stripNonSpeechTags(text: string): string {
   return text
-    .replace(/\[(?:BLANK_AUDIO|MUSIC|Music|music|SOUND|Sound|NOISE|Noise|silence|Silence|inaudible|INAUDIBLE|applause|laughter)[^\]]*\]/g, ' ')
-    .replace(/\((?:music|Music|inaudible|silence|applause|laughs|laughter|noise)[^)]*\)/g, ' ')
-    .replace(/\*(?:music|laughs|silence|noise)\*/gi, ' ')
+    .replace(/\[[^\]]{0,60}\]/g, ' ')
+    .replace(/\*(?=\S)[^*\n]{1,60}(?<=\S)\*/g, ' ')
+    .replace(/♪[^♪]*♪|♪/g, ' ')
+    .replace(/\((?:music|Music|MUSIC|inaudible|silence|applause|laughs|laughter|noise|upbeat music|soft music)[^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
