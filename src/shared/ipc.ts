@@ -38,6 +38,7 @@ export const InvokeSchemas = {
   'credentials.set': z.object({ name: z.enum(['asr-cloud', 'llm']), value: z.string().min(1).max(512) }),
   'credentials.clear': z.object({ name: z.enum(['asr-cloud', 'llm']) }),
   'permissions.request': z.object({ which: z.enum(['microphone', 'accessibility', 'inputMonitoring']) }),
+  'permissions.recheck': none,
   'permissions.openSettings': z.object({ which: z.enum(['microphone', 'accessibility', 'inputMonitoring']) }),
   'audio.devices': none,
   'audio.micTest': z.object({ seconds: z.number().min(1).max(10) }),

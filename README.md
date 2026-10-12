@@ -69,7 +69,8 @@ Home page and in the tray menu, and you can paste it with ⌃⌥V.
 |---|---|
 | "Hold-to-talk needs Input Monitoring" | System Settings → Privacy & Security → Input Monitoring → enable Mitterflow, then reopen the app |
 | "needs Accessibility permission to paste" | System Settings → Privacy & Security → Accessibility → enable Mitterflow |
-| Permissions stopped working after rebuilding | Ad-hoc builds change identity on every build; remove Mitterflow from those lists and grant again |
+| Permission switch ON but app says "not granted", or permissions stopped after an update | The entry belongs to an older build. In System Settings remove Mitterflow with "−" and re-add it, or run `tccutil reset Accessibility app.mitterflow.desktop` (and `ListenEvent`, `Microphone`) yourself, then grant again. Use only `/Applications/Mitterflow.app`. |
+| Window seems to vanish when reopening | Fixed in this build: the window now comes to the front and Mitterflow shows a Dock icon while its window is open |
 | "Speech model not ready" | Settings → Speech model → Download (resumes partial downloads), or "Use a model file…" |
 | Model fails to load | Settings → Speech model → Verify; delete and re-download if the checksum fails |
 | fn key opens emoji picker | System Settings → Keyboard → "Press 🌐 key to" → Do Nothing, or choose another hold key |

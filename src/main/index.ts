@@ -148,8 +148,14 @@ function registerEscape(on: boolean): void {
 // ---------------------------------------------------------------- status
 
 let lastRearm = 0;
+let lastPermLog = '';
 async function permissionState(): Promise<PermissionState> {
   const p = native.supported ? await native.permissions() : null;
+  const summary = p ? `accessibility=${p.accessibility} inputMonitoring=${p.inputMonitoring} microphone=${systemPreferences.getMediaAccessStatus('microphone')}` : 'helper unavailable';
+  if (summary !== lastPermLog) {
+    lastPermLog = summary;
+    log(`permissions: ${summary}`);
+  }
   // Input Monitoring granted in System Settings after launch: arm the hold-to-talk tap (at most every 10 s).
   if (p?.inputMonitoring && settings.shortcuts.pushToTalk && !native.holdShortcutActive && Date.now() - lastRearm > 10_000) {
     lastRearm = Date.now();
@@ -402,6 +408,13 @@ const handlers: Record<InvokeMethod, Handler> = {
     }
     return permissionState();
   },
+  'permissions.recheck': async () => {
+    // A fresh helper process gets a fresh answer from macOS (some grants are cached per process).
+    await native.stop();
+    await native.start();
+    await applyShortcuts();
+    return permissionState();
+  },
   'permissions.openSettings': ({ which }: { which: 'microphone' | 'accessibility' | 'inputMonitoring' }) => {
     if (process.platform !== 'darwin') return false;
     const pane = { microphone: 'Privacy_Microphone', accessibility: 'Privacy_Accessibility', inputMonitoring: 'Privacy_ListenEvent' }[which];
@@ -453,25 +466,48 @@ function registerIpc(): void {
 
 // ---------------------------------------------------------------- lifecycle
 
+/**
+ * Mitterflow is a menu-bar app (no Dock icon while its window is closed). When the window is shown, the app
+ * gets a Dock icon and is brought to the front; otherwise a re-opened window would appear behind other apps
+ * and look as if Mitterflow had quit.
+ */
+function bringToFront(win: BrowserWindow): void {
+  if (process.platform === 'darwin') {
+    void app.dock?.show();
+    app.focus({ steal: true });
+  }
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.moveTop();
+  win.focus();
+}
+
 function showMainWindow(page?: string): void {
   if (!mainWindow || mainWindow.isDestroyed()) {
     mainWindow = createMainWindow();
-    mainWindow.on('close', (e) => {
+    const win = mainWindow;
+    win.once('ready-to-show', () => bringToFront(win));
+    win.on('close', (e) => {
       // Closing the window keeps Mitterflow running in the menu bar.
       if (!quitting) {
         e.preventDefault();
-        mainWindow?.hide();
+        win.hide();
       }
     });
+    win.on('hide', () => {
+      if (process.platform === 'darwin' && !quitting) app.dock?.hide();
+    });
   } else {
-    mainWindow.show();
-    mainWindow.focus();
+    bringToFront(mainWindow);
   }
   if (page) mainWindow.webContents.once('did-finish-load', () => emitEvent({ type: 'navigate', page }));
   if (page && !mainWindow.webContents.isLoading()) emitEvent({ type: 'navigate', page });
 }
 
-app.on('second-instance', () => showMainWindow());
+app.on('second-instance', () => {
+  log('opened again while running: showing the window');
+  if (app.isReady()) showMainWindow();
+});
 
 app.whenReady().then(async () => {
   logFile = join(dataDir('logs'), 'mitterflow.log');
@@ -584,7 +620,9 @@ app.on('window-all-closed', () => {
   // Stay alive in the menu bar.
 });
 
-app.on('activate', () => showMainWindow());
+app.on('activate', () => {
+  if (app.isReady()) showMainWindow();
+});
 
 app.on('before-quit', () => {
   quitting = true;

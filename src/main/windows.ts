@@ -70,7 +70,6 @@ export function createMainWindow(): BrowserWindow {
   });
   harden(win);
   void win.loadURL(`${APP_ORIGIN}/main/index.html`);
-  win.once('ready-to-show', () => win.show());
   return win;
 }
 

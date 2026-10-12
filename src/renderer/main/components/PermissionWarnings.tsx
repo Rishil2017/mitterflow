@@ -40,7 +40,19 @@ export function PermissionWarnings({ showAll = false }: { showAll?: boolean }) {
         </div>
       ))}
       {!p.helperRunning && <div className="notice danger">The Mitterflow helper is not running, so shortcuts and insertion are unavailable. It restarts automatically; if this persists, reinstall the app.</div>}
-      {(missing.some((m) => m.which !== 'microphone') || showAll) && <p className="hint">After turning a switch on in System Settings, macOS may require you to quit and reopen Mitterflow.</p>}
+      {(missing.some((m) => m.which !== 'microphone') || showAll) && (
+        <div className="notice stack" style={{ gap: 6 }}>
+          <div className="row spread">
+            <strong>Switch already ON in System Settings but still “not granted”?</strong>
+            <button className="btn small" onClick={() => void call('permissions.recheck').then(refreshStatus)}>
+              Re-check
+            </button>
+          </div>
+          <span className="hint">
+            macOS remembers permissions per app build. If Mitterflow was updated or rebuilt, the old entry no longer applies: select Mitterflow in the list, remove it with the “−” button, then add it again with “+” (or turn it on when Mitterflow asks). If macOS offers “Quit &amp; Reopen”, choose it.
+          </span>
+        </div>
+      )}
     </div>
   );
 }
