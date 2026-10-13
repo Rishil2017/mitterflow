@@ -99,7 +99,7 @@ function getAsr(): AsrProvider {
     asr = cloud;
   } else {
     const m = modelPathFromSettings(s);
-    asr = new WhisperServerProvider({ binaryPath: binaryPath('whisper-server'), modelPath: m.path, modelLabel: m.label, threads: s.asr.threads, log: (x) => log(`[asr] ${x}`), pidFile: join(dataDir(), 'whisper-server.pid'), phraseSegmentation: !!m.specialist && s.asr.language === 'gu' });
+    asr = new WhisperServerProvider({ binaryPath: binaryPath('whisper-server'), modelPath: m.path, modelLabel: m.label, threads: s.asr.threads, log: (x) => log(`[asr] ${x}`), pidFile: join(dataDir(), 'whisper-server.pid'), phraseSegmentation: !!m.specialist && s.asr.language === 'gu', noTemperatureFallback: !!m.specialist });
   }
   return asr;
 }

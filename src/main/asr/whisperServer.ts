@@ -42,6 +42,16 @@ export interface WhisperServerOptions {
   maxChunkSec?: number;
   /** Recognize each spoken phrase separately (for models fine-tuned without timestamps, which stop at pauses). */
   phraseSegmentation?: boolean;
+  /**
+   * Shrink the encoder window to the audio length (whisper.cpp `audio_ctx`) instead of always encoding 30 s.
+   * Much faster for short phrases; only enabled for models where it was measured not to hurt accuracy.
+   */
+  fitAudioContext?: boolean;
+  /**
+   * Disable whisper's temperature fallback (re-decoding at higher temperatures when confidence is low).
+   * Fine-tuned specialist models trigger it constantly, which made a 5 s phrase take ~7 s instead of ~2 s.
+   */
+  noTemperatureFallback?: boolean;
 }
 
 /** Kill a whisper-server left behind by a previous crash (only if the pid still belongs to whisper-server). */
@@ -185,11 +195,11 @@ export class WhisperServerProvider implements AsrProvider {
       return this.transcribeOne(wav, opts);
     }
     const pieces = this.opts.phraseSegmentation ? splitIntoPhrases(samples, { maxSec: maxChunkSec }) : splitAtPauses(samples, { maxSec: maxChunkSec });
-    if (pieces.length === 1) return this.transcribeOne(wav, opts);
+    if (pieces.length === 1) return this.transcribeOne(wav, opts, samples.length / 16000);
     const results: Transcript[] = [];
     for (const piece of pieces) {
       if (opts.signal.aborted) throw new AsrError('Cancelled', 'cancelled');
-      results.push(await this.transcribeOne(encodeWav(piece), opts));
+      results.push(await this.transcribeOne(encodeWav(piece), opts, piece.length / 16000));
     }
     const probs = results.map((r) => r.noSpeechProb).filter((p): p is number => p !== null);
     return {
@@ -201,7 +211,7 @@ export class WhisperServerProvider implements AsrProvider {
     };
   }
 
-  private async transcribeOne(wav: Buffer, opts: TranscribeOptions): Promise<Transcript> {
+  private async transcribeOne(wav: Buffer, opts: TranscribeOptions, seconds?: number): Promise<Transcript> {
     // whisper-server processes one request at a time; serialize to keep cancellation simple.
     const run = async (): Promise<Transcript> => {
       if (opts.signal.aborted) throw new AsrError('Cancelled', 'cancelled');
@@ -211,11 +221,16 @@ export class WhisperServerProvider implements AsrProvider {
       form.append('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'audio.wav');
       form.append('response_format', 'verbose_json');
       form.append('temperature', '0');
+      if (this.opts.noTemperatureFallback) form.append('temperature_inc', '0');
       // Dictation needs no timestamps; timestamp decoding also derails models fine-tuned without them.
       if (process.env.MITTERFLOW_TIMESTAMPS !== '1') form.append('no_timestamps', 'true');
       form.append('language', opts.language || 'auto');
       if (opts.prompt) form.append('prompt', opts.prompt);
       if (opts.translateToEnglish) form.append('translate', 'true');
+      if (this.opts.fitAudioContext && seconds && seconds < 28) {
+        // 50 encoder frames per second of audio, plus a little headroom (1500 = the full 30 s window).
+        form.append('audio_ctx', String(Math.min(1500, Math.ceil(seconds * 50) + 64)));
+      }
       if (opts.beamSize && opts.beamSize > 1) {
         form.append('beam_size', String(opts.beamSize));
         form.append('best_of', String(opts.beamSize));
