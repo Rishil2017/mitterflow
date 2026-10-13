@@ -42,7 +42,7 @@ export const cer = (ref: string, hyp: string) => { const r = [...normalize(ref).
 
 async function main() {
   const items: Item[] = (JSON.parse(readFileSync(join(ROOT, 'manifest.json'), 'utf8')) as Item[]).filter((i) => !SETS || SETS.includes(i.set));
-  const provider = new WhisperServerProvider({ binaryPath: join(process.cwd(), 'resources', 'bin', 'whisper-server'), modelPath: MODEL, modelLabel: MODEL_LABEL, threads: 4, log: () => {} });
+  const provider = new WhisperServerProvider({ binaryPath: join(process.cwd(), 'resources', 'bin', 'whisper-server'), modelPath: MODEL, modelLabel: MODEL_LABEL, threads: 4, log: () => {}, phraseSegmentation: !!process.env.PHRASES });
   const t0 = performance.now();
   await provider.warmUp();
   const loadMs = performance.now() - t0;

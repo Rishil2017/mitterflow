@@ -166,3 +166,20 @@ describe('pause-based chunking', () => {
     expect(pieces[0].length / sr).toBeLessThan(9.6);
   });
 });
+
+describe('phrase segmentation', () => {
+  it('cuts at pauses between phrases and keeps every sample', async () => {
+    const { splitIntoPhrases } = await import('../../src/main/audio/chunk');
+    const sr = 16000;
+    const speech = (sec: number) => Int16Array.from({ length: Math.round(sec * sr) }, (_, i) => Math.round(6000 * Math.sin(i / 4)));
+    const pause = (sec: number) => new Int16Array(Math.round(sec * sr));
+    const parts = [speech(2), pause(0.5), speech(2.5), pause(0.6), speech(1.5)];
+    const audio = new Int16Array(parts.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    for (const p of parts) { audio.set(p, o); o += p.length; }
+    const pieces = splitIntoPhrases(audio);
+    expect(pieces).toHaveLength(3);
+    expect(pieces.reduce((n, p) => n + p.length, 0)).toBe(audio.length);
+    expect(splitIntoPhrases(speech(3))).toHaveLength(1);
+  });
+});

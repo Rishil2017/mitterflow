@@ -69,7 +69,7 @@ function notify(title: string, body: string): void {
 
 // ---------------------------------------------------------------- recognition provider
 
-function modelPathFromSettings(s: Settings): { path: string; label: string } {
+function modelPathFromSettings(s: Settings): { path: string; label: string; specialist?: boolean } {
   if (s.asr.customModelPath) return { path: s.asr.customModelPath, label: `Custom model (${s.asr.customModelPath.split(/[\\/]/).pop()})` };
   // A language-specialised model is used when that language is selected and the model is installed.
   // The Hindi specialist writes everything in Devanagari, so it is only used when that script is wanted.
@@ -77,7 +77,7 @@ function modelPathFromSettings(s: Settings): { path: string; label: string } {
   const special = lang ? s.asr.languageModels[lang] : null;
   if (special && models.isInstalled(special)) {
     const e = MODEL_CATALOG.find((m) => m.id === special)!;
-    return { path: models.pathFor(special)!, label: e.label };
+    return { path: models.pathFor(special)!, label: e.label, specialist: true };
   }
   const entry = MODEL_CATALOG.find((m) => m.id === s.asr.localModelId) ?? MODEL_CATALOG[0];
   return { path: models.pathFor(entry.id)!, label: entry.label };
@@ -99,7 +99,7 @@ function getAsr(): AsrProvider {
     asr = cloud;
   } else {
     const m = modelPathFromSettings(s);
-    asr = new WhisperServerProvider({ binaryPath: binaryPath('whisper-server'), modelPath: m.path, modelLabel: m.label, threads: s.asr.threads, log: (x) => log(`[asr] ${x}`), pidFile: join(dataDir(), 'whisper-server.pid') });
+    asr = new WhisperServerProvider({ binaryPath: binaryPath('whisper-server'), modelPath: m.path, modelLabel: m.label, threads: s.asr.threads, log: (x) => log(`[asr] ${x}`), pidFile: join(dataDir(), 'whisper-server.pid'), phraseSegmentation: !!m.specialist && s.asr.language === 'gu' });
   }
   return asr;
 }

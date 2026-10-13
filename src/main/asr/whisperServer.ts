@@ -3,7 +3,7 @@ import { createServer } from 'node:net';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import type { ProviderReadiness } from '../../shared/types';
 import { decodeWav, encodeWav } from '../audio/wav';
-import { splitAtPauses } from '../audio/chunk';
+import { splitAtPauses, splitIntoPhrases } from '../audio/chunk';
 import { AsrError, stripNonSpeechTags, type AsrProvider, type TranscribeOptions, type Transcript } from './types';
 
 /** whisper.cpp reports full language names in verbose_json. */
@@ -40,6 +40,8 @@ export interface WhisperServerOptions {
   pidFile?: string;
   /** Recordings longer than this are recognized in pieces split at pauses. */
   maxChunkSec?: number;
+  /** Recognize each spoken phrase separately (for models fine-tuned without timestamps, which stop at pauses). */
+  phraseSegmentation?: boolean;
 }
 
 /** Kill a whisper-server left behind by a previous crash (only if the pid still belongs to whisper-server). */
@@ -182,7 +184,7 @@ export class WhisperServerProvider implements AsrProvider {
     } catch {
       return this.transcribeOne(wav, opts);
     }
-    const pieces = splitAtPauses(samples, { maxSec: maxChunkSec });
+    const pieces = this.opts.phraseSegmentation ? splitIntoPhrases(samples, { maxSec: maxChunkSec }) : splitAtPauses(samples, { maxSec: maxChunkSec });
     if (pieces.length === 1) return this.transcribeOne(wav, opts);
     const results: Transcript[] = [];
     for (const piece of pieces) {
