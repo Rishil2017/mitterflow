@@ -412,7 +412,8 @@ final class LazyTextProvider: NSObject, NSPasteboardItemDataProvider {
 }
 
 func postCommandV() -> Bool {
-    guard let source = CGEventSource(stateID: .hidSystemState) else { return false }
+    // A private event source keeps physically held keys (e.g. a ⌃⌥V shortcut) out of the posted events.
+    guard let source = CGEventSource(stateID: .privateState) else { return false }
     let vKey = CGKeyCode(kVK_ANSI_V)
     guard let down = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: true),
           let up = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: false) else { return false }
@@ -423,6 +424,19 @@ func postCommandV() -> Bool {
     down.post(tap: .cghidEventTap)
     up.post(tap: .cghidEventTap)
     return true
+}
+
+/// Calls `then` once Control/Option/Command/Shift are physically released (or after `timeout`), so a
+/// shortcut that triggered the paste cannot combine with the synthesized ⌘V.
+func whenModifiersReleased(timeout: TimeInterval = 1.5, then: @escaping () -> Void) {
+    let mask: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand, .maskShift]
+    let deadline = Date().addingTimeInterval(timeout)
+    func check() {
+        let held = !CGEventSource.flagsState(.combinedSessionState).intersection(mask).isEmpty
+        if !held || Date() >= deadline { then(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { check() }
+    }
+    check()
 }
 
 var activePaste: (id: Any, provider: LazyTextProvider, timer: Timer?)?
@@ -471,12 +485,15 @@ func pasteText(id: Any, text: String, timeoutMs: Int, restoreClipboard: Bool) {
     }
 
     provider.onRead = { finish(confirmed: true) }
-    let timer = Timer.scheduledTimer(withTimeInterval: Double(timeoutMs) / 1000.0, repeats: false) { _ in
-        finish(confirmed: false)
-    }
-    activePaste = (id, provider, timer)
-    if !postCommandV() {
-        finish(confirmed: false)
+    activePaste = (id, provider, nil)
+    whenModifiersReleased {
+        guard activePaste != nil else { return }
+        if !postCommandV() { finish(confirmed: false); return }
+        // The confirmation window starts when ⌘V is actually posted.
+        let timer = Timer.scheduledTimer(withTimeInterval: Double(timeoutMs) / 1000.0, repeats: false) { _ in
+            finish(confirmed: false)
+        }
+        activePaste?.timer = timer
     }
 }
 
