@@ -118,7 +118,7 @@ export interface ModelInfo {
   notes: string;
   recommended: boolean;
   downloadable: boolean;
-  language: 'gu' | 'hi' | null;
+  language: 'gu' | 'hi' | 'ta' | 'te' | 'kn' | null;
   installed: boolean;
   verified: boolean | null;
 }

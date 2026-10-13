@@ -42,6 +42,9 @@ interface LiveSession {
   maxTimer: NodeJS.Timeout | null;
 }
 
+/** Languages written in Latin script, for which Latin dictionary terms are useful recognizer hints. */
+const LATIN_SCRIPT_LANGUAGES = new Set(['en', 'es', 'fr', 'de', 'it', 'pt', 'nl', 'pl', 'tr', 'id', 'ms', 'vi', 'tl', 'sv', 'no', 'nn', 'da', 'fi', 'is', 'cs', 'sk', 'sl', 'hu', 'ro', 'hr', 'bs', 'sq', 'lt', 'lv', 'et', 'ca', 'gl', 'eu', 'cy', 'br', 'oc', 'lb', 'fo', 'mt', 'la', 'az', 'uz', 'tk', 'jw', 'su', 'sw', 'yo', 'ha', 'so', 'sn', 'ln', 'mg', 'af', 'ht', 'mi', 'haw']);
+
 export const MIXED_SCRIPT_HINT = 'कल की meeting 10 बजे है, please report ready रखना।';
 export const ROMAN_SCRIPT_HINT = 'Haan, main kal office aaunga. Meeting 10 baje hai, please report ready rakhna.';
 
@@ -226,7 +229,7 @@ export class DictationController extends EventEmitter {
     if (formatting) {
       this.pushOverlay('formatting', 'Formatting…');
       const tFmt = this.now();
-      const out = await this.format(rawText, settings, live.abort.signal);
+      const out = await this.format(rawText, settings, live.abort.signal, transcript.language);
       timings.formattingMs = this.now() - tFmt;
       if (!this.machine.isCurrent(id, 'formatting')) return;
       finalText = out.text;
@@ -318,7 +321,7 @@ export class DictationController extends EventEmitter {
     });
     const asrMs = this.now() - t0;
     const t1 = this.now();
-    const out = settings.output.mode === 'clean' ? await this.format(transcript.text, settings, abort.signal) : { text: transcript.text, cleanup: 'raw' as const, note: null };
+    const out = settings.output.mode === 'clean' ? await this.format(transcript.text, settings, abort.signal, transcript.language) : { text: transcript.text, cleanup: 'raw' as const, note: null };
     const formattingMs = settings.output.mode === 'clean' ? this.now() - t1 : null;
     return {
       sessionId: randomUUID(),
@@ -350,7 +353,15 @@ export class DictationController extends EventEmitter {
     const hindiScript = settings.asr.hindiScript;
     // Dictionary hints must match the script the output should be in (see dictionaryPrompt).
     const hintScript =
-      lang === 'en' ? 'latin' : lang === 'gu' ? 'gujarati' : lang === 'hi' && hindiScript === 'devanagari' ? 'devanagari' : 'any';
+      lang === 'gu'
+        ? 'gujarati'
+        : lang === 'hi' && hindiScript === 'devanagari'
+          ? 'devanagari'
+          : lang === 'auto' || lang === 'hi'
+            ? 'any'
+            : LATIN_SCRIPT_LANGUAGES.has(lang)
+              ? 'latin'
+              : 'none';
     const vocab = dictionaryPrompt(this.deps.getDictionary(), 600, hintScript);
     const hindiish = lang === 'hi' || lang === 'auto';
     // A short example sentence in the desired script steers Whisper's output script. It is a hint, not an instruction.
@@ -358,7 +369,7 @@ export class DictationController extends EventEmitter {
     return [scriptHint, vocab].filter(Boolean).join(' ');
   }
 
-  private async format(raw: string, settings: Settings, signal: AbortSignal): Promise<{ text: string; cleanup: DictationResult['cleanup']; note: string | null }> {
+  private async format(raw: string, settings: Settings, signal: AbortSignal, language: string | null = null): Promise<{ text: string; cleanup: DictationResult['cleanup']; note: string | null }> {
     const dict = this.deps.getDictionary();
     const snippets = this.deps.getSnippets();
     if (settings.output.llm.enabled) {
@@ -375,12 +386,12 @@ export class DictationController extends EventEmitter {
         return { text: s.text, cleanup: 'llm', note: null };
       } catch (err) {
         if (signal.aborted) return { text: raw, cleanup: 'raw', note: 'cancelled' };
-        const offline = runOfflinePipeline(raw, settings, dict, snippets);
+        const offline = runOfflinePipeline(raw, settings, dict, snippets, language);
         return { text: offline.text, cleanup: 'offline-fallback', note: `Advanced cleanup failed (${(err as Error).message}); used offline cleanup.` };
       }
     }
     try {
-      const offline = runOfflinePipeline(raw, settings, dict, snippets);
+      const offline = runOfflinePipeline(raw, settings, dict, snippets, language);
       return { text: offline.text, cleanup: offline.cleanup, note: null };
     } catch (err) {
       return { text: raw, cleanup: 'raw', note: `Cleanup failed (${(err as Error).message}); kept the raw transcript.` };

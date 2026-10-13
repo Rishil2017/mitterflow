@@ -4,7 +4,12 @@ export interface CleanupOptions {
   technical: boolean;
   spokenPunctuation: boolean;
   style: 'none' | 'casual' | 'formal';
+  /** ISO code of the spoken language when known. English-specific rules only run for English. */
+  language?: string | null;
 }
+
+/** Languages whose sentences end with the danda "।" (Marathi and others use "."). */
+const DANDA_LANGUAGES = new Set(['hi', 'ne', 'sa']);
 
 /**
  * Conservative, deterministic offline cleanup. It never adds content, never answers or
@@ -14,18 +19,26 @@ export interface CleanupOptions {
 export function cleanupText(input: string, opts: CleanupOptions): string {
   let text = normalizeWhitespace(input);
   if (!text) return text;
+  const lang = opts.language ?? null;
+  // English rules (fillers like "er", stutters, spoken punctuation, ordinals, contractions) must not touch
+  // other languages: German "er" is a word, French "a a" can be grammatical, etc.
+  const english = lang === 'en' || (lang === null && dominantScript(text) === 'latin');
 
-  text = applyScratchThat(text);
-  text = applyNumericSelfCorrection(text);
-  text = removeFillers(text);
-  if (!opts.technical) text = removeStutters(text);
-  if (opts.spokenPunctuation && !opts.technical) text = applySpokenPunctuation(text);
-  if (!opts.technical) text = formatOrdinalList(text);
-  text = fixPunctuationSpacing(text, opts.technical);
-  if (!opts.technical) text = capitalizeSentences(text);
-  if (!opts.technical) text = ensureTerminalPunctuation(text);
-  text = devanagariDanda(text);
-  if (opts.style === 'formal') text = expandContractions(text);
+  if (english) {
+    text = applyScratchThat(text);
+    text = applyNumericSelfCorrection(text);
+    text = removeFillers(text);
+    if (!opts.technical) text = removeStutters(text);
+    if (opts.spokenPunctuation && !opts.technical) text = applySpokenPunctuation(text);
+    if (!opts.technical) text = formatOrdinalList(text);
+  } else if (lang === 'hi' || lang === null) {
+    text = removeIndicFillers(text);
+  }
+  text = fixPunctuationSpacing(text, opts.technical, lang);
+  if (!opts.technical) text = capitalizeSentences(text, english);
+  if (!opts.technical) text = ensureTerminalPunctuation(text, lang);
+  if (lang === null ? true : DANDA_LANGUAGES.has(lang)) text = devanagariDanda(text);
+  if (english && opts.style === 'formal') text = expandContractions(text);
   if (opts.style === 'casual') text = casualize(text);
   return text.trim();
 }
@@ -68,11 +81,24 @@ export function applyNumericSelfCorrection(text: string): string {
 const FILLERS_LATIN = ['um', 'umm', 'uh', 'uhh', 'uhm', 'erm', 'er', 'ah', 'hmm', 'mm'];
 const FILLERS_INDIC = ['उम्म', 'अम्म', 'हम्म', 'उह'];
 
+export function removeIndicFillers(text: string): string {
+  const indic = new RegExp(String.raw`(^|[\s,])(?:${FILLERS_INDIC.join('|')})(?=[\s,।.!?]|$)[,]?`, 'gu');
+  return tidyAfterRemoval(text.replace(indic, '$1'));
+}
+
+function tidyAfterRemoval(out: string): string {
+  return out
+    .replace(/\s+,/g, ',')
+    .replace(/^[,\s]+/, '')
+    .replace(/,\s*([.!?])/g, '$1')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+}
+
 export function removeFillers(text: string): string {
   const latin = new RegExp(String.raw`(^|[\s,])(?:${FILLERS_LATIN.join('|')})(?=[\s,.!?]|$)[,]?`, 'giu');
   let out = text.replace(latin, '$1');
-  const indic = new RegExp(String.raw`(^|[\s,])(?:${FILLERS_INDIC.join('|')})(?=[\s,।.!?]|$)[,]?`, 'gu');
-  out = out.replace(indic, '$1');
+  out = removeIndicFillers(out);
   return out
     .replace(/\s+,/g, ',')
     .replace(/^[,\s]+/, '')
@@ -139,11 +165,13 @@ export function formatOrdinalList(text: string): string {
   return (intro ? intro + ':\n' : '') + items.join('\n');
 }
 
-export function fixPunctuationSpacing(text: string, technical: boolean): string {
+export function fixPunctuationSpacing(text: string, technical: boolean, lang: string | null = null): string {
   text = text.replace(/\b(\d+) (st|nd|rd|th)\b/g, '$1$2'); // "14 th" → "14th"
   if (technical) return text.replace(/ +([,!?;])(?=\s|$)/g, '$1');
+  // French typography keeps a space before ? ! : ;
+  const before = lang === 'fr' ? / +([,.।])/g : / +([,.!?;:।])/g;
   return text
-    .replace(/ +([,.!?;:।])/g, '$1')
+    .replace(before, '$1')
     .replace(/([,;!?])(?=[\p{L}])/gu, '$1 ')
     .replace(/ {2,}/g, ' ');
 }
@@ -153,11 +181,11 @@ function capitalizeToken(sentenceStart: string): string {
 }
 
 /** Capitalize Latin-script sentence starts and the pronoun "i". Leaves technical tokens alone. */
-export function capitalizeSentences(text: string): string {
+export function capitalizeSentences(text: string, english = true): string {
   let out = text.replace(/(^|[.!?]\s+|\n\s*(?:\d+\.\s+)?)([a-z][^\s]*)/g, (m, lead: string, word: string) =>
     looksTechnical(word) ? m : lead + capitalizeToken(word),
   );
-  out = out.replace(/(^|[\s"(])i(?=[\s,.!?']|$)/g, '$1I');
+  if (english) out = out.replace(/(^|[\s"(])i(?=[\s,.!?']|$)/g, '$1I');
   return out;
 }
 
@@ -165,10 +193,10 @@ export function capitalizeSentences(text: string): string {
  * End an unpunctuated sentence: "." for Latin and Gujarati, "।" for Hindi (Devanagari). Some recognizers
  * (the Indic specialist models) emit no punctuation at all.
  */
-export function ensureTerminalPunctuation(text: string): string {
+export function ensureTerminalPunctuation(text: string, lang: string | null = null): string {
   if (!text || /[.!?।:;…"')\]]$/.test(text) || text.includes('\n')) return text;
   const lastChar = [...text].pop() ?? '';
-  if (/[\p{Script=Devanagari}]/u.test(lastChar) && text.split(/\s+/).length >= 3) return text + '।';
+  if (/[\p{Script=Devanagari}]/u.test(lastChar) && text.split(/\s+/).length >= 3) return text + (lang === null || DANDA_LANGUAGES.has(lang) ? '।' : '.');
   if (/[\p{Script=Gujarati}]/u.test(lastChar) && text.split(/\s+/).length >= 3) return text + '.';
   if (dominantScript(text) !== 'latin') return text;
   const words = text.split(/\s+/).length;

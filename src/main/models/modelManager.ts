@@ -7,6 +7,8 @@ import type { DownloadProgress, ModelInfo } from '../../shared/types';
 export const MODEL_REVISION = '5359861c739e955e79d9a303bcbc70fb988958b1';
 const BASE = `https://huggingface.co/ggerganov/whisper.cpp/resolve/${MODEL_REVISION}`;
 
+export type SpecialistLanguage = 'gu' | 'hi' | 'ta' | 'te' | 'kn';
+
 interface CatalogEntry {
   id: string;
   label: string;
@@ -18,7 +20,7 @@ interface CatalogEntry {
   /** false: not hosted in ggml form; built locally with scripts/convert-indic-model.sh. */
   downloadable?: boolean;
   /** Language this model is specialised for; used automatically when that language is selected. */
-  language?: 'gu' | 'hi';
+  language?: SpecialistLanguage;
 }
 
 /**

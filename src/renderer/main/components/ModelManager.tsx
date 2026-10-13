@@ -114,7 +114,8 @@ export function ModelManagerPanel() {
       })}
       <h2 style={{ marginTop: 10 }}>Language specialists</h2>
       {models.filter((m) => m.language).map((m) => {
-        const lang = m.language as 'gu' | 'hi';
+        const lang = m.language as 'gu' | 'hi' | 'ta' | 'te' | 'kn';
+        const langName = { gu: 'Gujarati', hi: 'Hindi', ta: 'Tamil', te: 'Telugu', kn: 'Kannada' }[lang];
         const enabled = settings.asr.languageModels[lang] === m.id;
         return (
           <div key={m.id} className="list-item">
@@ -122,19 +123,19 @@ export function ModelManagerPanel() {
               <label className="check">
                 <input type="checkbox" checked={enabled} disabled={!m.installed} onChange={(e) => void updateSettings({ asr: { languageModels: { [lang]: e.target.checked ? m.id : null } } })} />
                 <span>
-                  <strong>{m.label}</strong> <span className="badge accent">{lang === 'gu' ? 'Gujarati' : 'Hindi'}</span> <span className="meta">{mb(m.sizeBytes)}</span>
+                  <strong>{m.label}</strong> <span className="badge accent">{langName}</span> <span className="meta">{mb(m.sizeBytes)}</span>
                   <div className="hint">{m.notes}</div>
                 </span>
               </label>
               {m.installed ? (
-                <span className="badge ok">Installed{enabled ? ' · in use for ' + (lang === 'gu' ? 'Gujarati' : 'Hindi') : ''}</span>
+                <span className="badge ok">Installed{enabled ? ' · in use for ' + langName : ''}</span>
               ) : (
                 <span className="badge">Not installed</span>
               )}
             </div>
             {!m.installed && (
               <span className="hint">
-                Not hosted as a download. Build it once with <span className="mono">bash scripts/convert-indic-model.sh {lang === 'gu' ? 'gujarati' : 'hindi'}</span> (needs Python and ~8 GB of temporary disk).
+                Not hosted as a download. Build it once with <span className="mono">bash scripts/convert-indic-model.sh {langName.toLowerCase()}</span> (needs Python and ~8 GB of temporary disk).
               </span>
             )}
           </div>

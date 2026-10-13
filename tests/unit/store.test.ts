@@ -101,7 +101,7 @@ describe('settings', () => {
   it('drops unknown keys and rejects invalid values', () => {
     const s = mergeSettings(DEFAULT_SETTINGS, { evil: 1, asr: { language: 'gu' } });
     expect((s as unknown as Record<string, unknown>).evil).toBeUndefined();
-    expect(() => mergeSettings(DEFAULT_SETTINGS, { asr: { language: 'fr' } })).toThrow();
+    expect(() => mergeSettings(DEFAULT_SETTINGS, { asr: { language: 'klingon' } })).toThrow();
   });
   it('repairs only the invalid stored fields', () => {
     const s = loadSettings({ asr: { language: 'hi', threads: 999 }, history: { retentionDays: 7 } });
@@ -114,5 +114,17 @@ describe('settings', () => {
     expect(DEFAULT_SETTINGS.history.keepAudio).toBe(false);
     expect(DEFAULT_SETTINGS.asr.translateToEnglish).toBe(false);
     expect(DEFAULT_SETTINGS.output.llm.enabled).toBe(false);
+  });
+});
+
+describe('languages', () => {
+  it('accepts every Whisper language and rejects unknown codes', async () => {
+    const { LANGUAGE_CODES, codeFromWhisperName } = await import('../../src/shared/languages');
+    expect(LANGUAGE_CODES).toHaveLength(100);
+    expect(mergeSettings(DEFAULT_SETTINGS, { asr: { language: 'ta' } }).asr.language).toBe('ta');
+    expect(mergeSettings(DEFAULT_SETTINGS, { asr: { language: 'yue' } }).asr.language).toBe('yue');
+    expect(() => mergeSettings(DEFAULT_SETTINGS, { asr: { language: 'xx' } })).toThrow();
+    expect(codeFromWhisperName('marathi')).toBe('mr');
+    expect(codeFromWhisperName('haitian creole')).toBe('ht');
   });
 });

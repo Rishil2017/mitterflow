@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CLOUD_ASR_PRESETS, LLM_PRESETS } from '../../../shared/settings';
+import { MEASURED_LANGUAGES, WHISPER_LANGUAGES } from '../../../shared/languages';
+
+const INDIAN = new Set(['mr', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'ur', 'ne', 'as', 'sd', 'si', 'sa']);
 import { call } from '../api';
 import { errorText, useApp } from '../context';
 import { AcceleratorInput, HOLD_OPTIONS, holdOptionId } from '../components/ShortcutInputs';
@@ -136,11 +139,30 @@ export function SettingsPage() {
             Language
             <select value={s.asr.language} onChange={(e) => void up({ asr: { language: e.target.value } })}>
               <option value="auto">Detect automatically</option>
-              <option value="en">English</option>
-              <option value="hi">Hindi (हिन्दी)</option>
-              <option value="gu">Gujarati (ગુજરાતી) — experimental</option>
+              <optgroup label="Tested in Mitterflow">
+                {WHISPER_LANGUAGES.filter((l) => MEASURED_LANGUAGES.has(l.code)).map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                    {l.code === 'gu' ? ' — specialist model' : l.code === 'hi' ? ' — specialist model' : ''}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Indian languages (not yet measured)">
+                {WHISPER_LANGUAGES.filter((l) => !MEASURED_LANGUAGES.has(l.code) && INDIAN.has(l.code)).map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Other languages (quality varies)">
+                {WHISPER_LANGUAGES.filter((l) => !MEASURED_LANGUAGES.has(l.code) && !INDIAN.has(l.code)).map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </optgroup>
             </select>
-            <span className="hint">Choosing the language is faster and more accurate than detection. For Hindi-English mix, pick Hindi and a script below. Gujarati accuracy is low with local models.</span>
+            <span className="hint">Choosing the language is faster and more accurate than detection. For Hindi-English mix, pick Hindi and a script below. ~100 languages are supported by the model; only the “Tested” ones were measured.</span>
           </label>
           <label className="field">
             Hindi output script

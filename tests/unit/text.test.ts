@@ -85,6 +85,30 @@ describe('offline cleanup', () => {
   });
 });
 
+describe('language-aware cleanup', () => {
+  const de = { ...opts, language: 'de' };
+  it('does not apply English filler/stutter rules to other languages', () => {
+    expect(cleanupText('er hat es mir gesagt', de)).toBe('Er hat es mir gesagt.');
+    expect(cleanupText('um so I think', { ...opts, language: 'en' })).toBe('So I think.');
+  });
+  it('keeps French spacing before question marks', () => {
+    expect(cleanupText('Tu viens ce soir ?', { ...opts, language: 'fr' })).toBe('Tu viens ce soir ?');
+  });
+  it('uses a period for Marathi and a danda for Hindi/Nepali', () => {
+    expect(cleanupText('मी आज ऑफिसला जाणार आहे', { ...opts, language: 'mr' })).toBe('मी आज ऑफिसला जाणार आहे.');
+    expect(cleanupText('म आज अफिस जान्छु', { ...opts, language: 'ne' })).toBe('म आज अफिस जान्छु।');
+    expect(cleanupText('मी आज ऑफिसला जाणार आहे.', { ...opts, language: 'mr' })).toBe('मी आज ऑफिसला जाणार आहे.');
+  });
+  it('leaves scripts without rules (CJK, Tamil, Arabic) essentially untouched', () => {
+    expect(cleanupText('今日は会社に行きます', { ...opts, language: 'ja' })).toBe('今日は会社に行きます');
+    expect(cleanupText('நான் இன்று அலுவலகம் செல்கிறேன்', { ...opts, language: 'ta' })).toBe('நான் இன்று அலுவலகம் செல்கிறேன்');
+    expect(cleanupText('أنا ذاهب إلى المكتب اليوم', { ...opts, language: 'ar' })).toBe('أنا ذاهب إلى المكتب اليوم');
+  });
+  it('does not capitalize a lone "i" outside English', () => {
+    expect(cleanupText('io e i miei amici', { ...opts, language: 'it' })).toBe('Io e i miei amici.');
+  });
+});
+
 describe('dictionary', () => {
   it('replaces whole words only, case-insensitively', () => {
     const r = applyDictionary('mitter flow is great, not mitter flowing', [dict('mitter flow', 'Mitterflow')]);

@@ -31,9 +31,9 @@ export function applyDictionary(text: string, entries: DictionaryEntry[]): { tex
   return { text: out, replacements: count };
 }
 
-export type HintScript = 'any' | 'latin' | 'devanagari' | 'gujarati';
+export type HintScript = 'any' | 'none' | 'latin' | 'devanagari' | 'gujarati';
 
-function termScript(term: string): HintScript {
+function termScript(term: string): 'latin' | 'devanagari' | 'gujarati' {
   if (/\p{Script=Gujarati}/u.test(term)) return 'gujarati';
   if (/\p{Script=Devanagari}/u.test(term)) return 'devanagari';
   return 'latin';
@@ -50,6 +50,7 @@ export function dictionaryPrompt(entries: DictionaryEntry[], maxChars = 600, scr
   for (const e of entries) {
     const term = (e.replacement || e.phrase).trim();
     if (!term || words.includes(term)) continue;
+    if (script === 'none') break;
     if (script !== 'any' && termScript(term) !== script) continue;
     if (len + term.length + 2 > maxChars) break;
     words.push(term);

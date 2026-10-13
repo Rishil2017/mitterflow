@@ -64,6 +64,13 @@ def tts():
     print(f'tts: {len(TTS)} clips')
 
 os.makedirs(ROOT, exist_ok=True)
+extra = os.environ.get('FLEURS_LANGS')  # e.g. "mr:mr_in,ta:ta_in" → writes manifest-extra.json
+if extra:
+    for pair in extra.split(','):
+        lang, code = pair.split(':')
+        fleurs(lang, code)
+    json.dump(manifest, open(os.path.join(ROOT, 'manifest-extra.json'), 'w'), ensure_ascii=False, indent=1)
+    sys.exit(0)
 tts()
 for lang, code in (('hi', 'hi_in'), ('gu', 'gu_in'), ('en', 'en_us')):
     fleurs(lang, code)

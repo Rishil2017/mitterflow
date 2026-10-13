@@ -41,7 +41,7 @@ export const wer = (ref: string, hyp: string) => { const r = normalize(ref).spli
 export const cer = (ref: string, hyp: string) => { const r = [...normalize(ref).replace(/ /g, '')]; return r.length ? edit(r, [...normalize(hyp).replace(/ /g, '')]) / r.length : 0; };
 
 async function main() {
-  const items: Item[] = (JSON.parse(readFileSync(join(ROOT, 'manifest.json'), 'utf8')) as Item[]).filter((i) => !SETS || SETS.includes(i.set));
+  const items: Item[] = (JSON.parse(readFileSync(join(ROOT, process.env.MANIFEST ?? 'manifest.json'), 'utf8')) as Item[]).filter((i) => !SETS || SETS.includes(i.set));
   const provider = new WhisperServerProvider({ binaryPath: join(process.cwd(), 'resources', 'bin', 'whisper-server'), modelPath: MODEL, modelLabel: MODEL_LABEL, threads: 4, log: () => {}, phraseSegmentation: !!process.env.PHRASES, fitAudioContext: !!process.env.FIT_CTX, noTemperatureFallback: !!process.env.NO_FALLBACK });
   const t0 = performance.now();
   await provider.warmUp();

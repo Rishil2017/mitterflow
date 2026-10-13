@@ -2,17 +2,14 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import type { ProviderReadiness } from '../../shared/types';
+import { codeFromWhisperName } from '../../shared/languages';
 import { decodeWav, encodeWav } from '../audio/wav';
 import { splitAtPauses, splitIntoPhrases } from '../audio/chunk';
 import { AsrError, stripNonSpeechTags, type AsrProvider, type TranscribeOptions, type Transcript } from './types';
 
-/** whisper.cpp reports full language names in verbose_json. */
-const LANGUAGE_CODES: Record<string, string> = { english: 'en', hindi: 'hi', gujarati: 'gu', urdu: 'ur', marathi: 'mr', bengali: 'bn', punjabi: 'pa', tamil: 'ta', telugu: 'te', sanskrit: 'sa', nepali: 'ne' };
-
+/** whisper.cpp reports full language names in verbose_json; map them back to ISO codes. */
 export function languageCode(name: string | null | undefined): string | null {
-  if (!name) return null;
-  const n = name.toLowerCase();
-  return LANGUAGE_CODES[n] ?? (n.length <= 3 ? n : n);
+  return codeFromWhisperName(name);
 }
 
 async function freePort(): Promise<number> {

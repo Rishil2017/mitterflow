@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LANGUAGE_CODES } from './languages';
 
 /** Physical modifier keys the native helper can watch (left/right distinguished). */
 export const ModifierKeySchema = z.enum([
@@ -21,7 +22,8 @@ export const HoldShortcutSchema = z.object({
 });
 export type HoldShortcut = z.infer<typeof HoldShortcutSchema>;
 
-export const LanguageSchema = z.enum(['auto', 'en', 'hi', 'gu']);
+/** 'auto' or any language code Whisper supports (see languages.ts). */
+export const LanguageSchema = z.string().refine((v) => v === 'auto' || LANGUAGE_CODES.includes(v), 'Unsupported language');
 export type Language = z.infer<typeof LanguageSchema>;
 
 export const SettingsSchema = z.object({
@@ -57,7 +59,13 @@ export const SettingsSchema = z.object({
     translateToEnglish: z.boolean(),
     threads: z.number().int().min(1).max(32),
     /** Language-specialised models used automatically when that language is selected (null = main model). */
-    languageModels: z.object({ gu: z.string().max(64).nullable(), hi: z.string().max(64).nullable() }),
+    languageModels: z.object({
+      gu: z.string().max(64).nullable(),
+      hi: z.string().max(64).nullable(),
+      ta: z.string().max(64).nullable(),
+      te: z.string().max(64).nullable(),
+      kn: z.string().max(64).nullable(),
+    }),
     cloud: z.object({
       preset: z.enum(['openai', 'groq', 'custom']),
       baseUrl: z.string().url().max(512),
@@ -136,7 +144,13 @@ export const DEFAULT_SETTINGS: Settings = {
     hindiScript: 'devanagari',
     translateToEnglish: false,
     threads: 4,
-    languageModels: { gu: 'gujarati-medium-iitm-q5_0', hi: 'hindi-medium-iitm-q5_0' },
+    languageModels: {
+      gu: 'gujarati-medium-iitm-q5_0',
+      hi: 'hindi-medium-iitm-q5_0',
+      ta: 'tamil-medium-iitm-q5_0',
+      te: 'telugu-medium-iitm-q5_0',
+      kn: 'kannada-medium-iitm-q5_0',
+    },
     cloud: { preset: 'openai', ...CLOUD_ASR_PRESETS.openai, timeoutSec: 30 },
   },
   output: {

@@ -14,7 +14,7 @@ export interface PipelineResult {
  * Deterministic post-processing. Raw mode returns the recognizer text untouched.
  * Clean mode: offline cleanup → dictionary spellings → snippet expansion (exact text).
  */
-export function runOfflinePipeline(raw: string, settings: Settings, dictionary: DictionaryEntry[], snippets: Snippet[]): PipelineResult {
+export function runOfflinePipeline(raw: string, settings: Settings, dictionary: DictionaryEntry[], snippets: Snippet[], language: string | null = null): PipelineResult {
   if (settings.output.mode === 'raw') {
     return { text: raw, cleanup: 'raw', dictionaryReplacements: 0, snippetsExpanded: 0 };
   }
@@ -22,6 +22,7 @@ export function runOfflinePipeline(raw: string, settings: Settings, dictionary: 
     technical: settings.output.technicalMode,
     spokenPunctuation: settings.output.spokenPunctuation,
     style: settings.output.style,
+    language: language ?? (settings.asr.language !== 'auto' ? settings.asr.language : null),
   });
   const dict = applyDictionary(cleaned, dictionary);
   const snip = applySnippets(dict.text, snippets);
