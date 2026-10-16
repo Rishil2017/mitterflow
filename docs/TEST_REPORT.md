@@ -6,7 +6,7 @@ Date: 2026-10-12. Status legend: **PASS**, **FAIL**, **BLOCKED** (needs somethin
 
 ## 1. Automated tests
 
-`npm test` — **79 passed / 0 failed** (Vitest 5, Node 22.23.3). Mocks/fakes exist only in `tests/`.
+`npm test` — **89 passed / 0 failed** (Vitest 5, Node 22.23.3). Mocks/fakes exist only in `tests/`.
 
 | Area | What is covered | File |
 |---|---|---|
@@ -135,3 +135,30 @@ Run on the latest `/Applications/Mitterflow.app` (built to `release/mac-arm64/` 
 |---|---|
 | Build | NOT TESTED (no Windows machine; no `whisper-server.exe`) |
 | Any runtime behavior | NOT TESTED — not certified |
+
+## 7. Update 2026-10-13 … 10-17: specialist models and more languages
+
+All numbers: FLEURS test split (real speech), explicit language, warm model, CER (lower is better).
+
+| Language | Default model (large-v3-turbo q5_0) | With Mitterflow's setup | What changed |
+|---|---|---|---|
+| English | 2.8% | 2.7% | no-timestamp decoding + pause chunking |
+| Hindi | 9.9% | **3.7%** | IIT Madras Hindi specialist (Devanagari script only) |
+| Gujarati | 69% | **18.6%** | IIT Madras Gujarati specialist + phrase segmentation + no temperature fallback (5× faster) |
+| Telugu | 98% | **5.9%** | IIT Madras Telugu specialist |
+| Kannada | 37% | **4.7%** | IIT Madras Kannada specialist + phrase segmentation |
+| Tamil | 25% | **18%** | IIT Madras Tamil specialist |
+| Urdu | 8.8% | 8.8% | default model |
+| Marathi | 31% | 31% | default model (no specialist) |
+| Bengali | 62% | 62% | default model — poor |
+| Punjabi | 93% | 93% | default model — not usable |
+| Malayalam | 103% | 103% | default model — not usable |
+
+Hindi/Gujarati/Telugu/Kannada/Tamil: 20 clips (hi, gu) or 10 clips (others). Other ~90 Whisper languages are
+selectable but **not measured**.
+
+Live tests with the user (2026-10-13/14, signed `/Applications/Mitterflow.app`): Gujarati specialist
+"હું અમદાવાદમાં રહું છું અને આજે ઓફિસ જઈશ." exact in 1.65 s; Hindi "मैं आज दफ़्तर नहीं आऊंगा, मेरी तबीयत ठीक नहीं है।" exact in 1.4 s;
+⌃⌥V paste-last PASS (after fixing modifier interference); offline with Wi-Fi off PASS; permissions survive rebuilds
+(stable local signing identity) PASS. Known gap: the Gujarati specialist drops unfamiliar proper names (e.g. "રિશિલ").
+VS Code and mic-unplug: NOT TESTED.

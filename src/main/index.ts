@@ -70,7 +70,7 @@ function notify(title: string, body: string): void {
 // ---------------------------------------------------------------- recognition provider
 
 /** Specialist languages whose models stop at pauses and need phrase segmentation (measured). */
-const PHRASE_LANGUAGES = new Set(['gu']);
+const PHRASE_LANGUAGES = new Set(['gu', 'kn']);
 
 function modelPathFromSettings(s: Settings): { path: string; label: string; specialist?: boolean } {
   if (s.asr.customModelPath) return { path: s.asr.customModelPath, label: `Custom model (${s.asr.customModelPath.split(/[\\/]/).pop()})` };

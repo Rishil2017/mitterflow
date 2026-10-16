@@ -143,7 +143,7 @@ export function SettingsPage() {
                 {WHISPER_LANGUAGES.filter((l) => MEASURED_LANGUAGES.has(l.code)).map((l) => (
                   <option key={l.code} value={l.code}>
                     {l.label}
-                    {l.code === 'gu' ? ' — specialist model' : l.code === 'hi' ? ' — specialist model' : ''}
+                    {['gu', 'hi'].includes(l.code) ? ' — specialist model' : ''}
                   </option>
                 ))}
               </optgroup>

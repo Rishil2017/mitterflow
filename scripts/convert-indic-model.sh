@@ -20,14 +20,18 @@ esac
 WORK=.tools/hf/$(basename "$REPO"); OUT=.tools/hf/out-$LANG_NAME
 MODELS="$HOME/Library/Application Support/Mitterflow/models"
 mkdir -p "$WORK" "$OUT" "$MODELS"
+# Exact file sizes from the Hugging Face API at the pinned revision (HEAD requests report redirect sizes).
+SIZES=$(curl -sSf "https://huggingface.co/api/models/$REPO/tree/$REV" | python3 -I -c 'import json,sys; [print(f["path"], f.get("size",0)) for f in json.load(sys.stdin)]')
 for f in config.json added_tokens.json generation_config.json merges.txt normalizer.json preprocessor_config.json special_tokens_map.json tokenizer_config.json vocab.json pytorch_model.bin; do
   url="https://huggingface.co/$REPO/resolve/$REV/$f"
-  expected=$(curl -sSLI "$url" | awk 'tolower($1)=="content-length:"{v=$2} END{gsub("\r","",v); print v}')
-  have=$( [[ -f "$WORK/$f" ]] && stat -f%z "$WORK/$f" || echo 0 )
-  if [[ "$have" != "$expected" ]]; then
-    # -C - resumes a partial download; retries cover dropped connections.
-    curl -sSLf --retry 5 --retry-delay 5 -C - -o "$WORK/$f" "$url"
-  fi
+  expected=$(awk -v f="$f" '$1==f{print $2}' <<<"$SIZES")
+  [[ -n "$expected" ]] || { echo "unknown file $f" >&2; exit 1; }
+  for attempt in $(seq 1 40); do
+    have=$( [[ -f "$WORK/$f" ]] && stat -f%z "$WORK/$f" || echo 0 )
+    [[ "$have" == "$expected" ]] && break
+    # -C - resumes a partial file; a slow or dropped connection just continues on the next attempt.
+    curl -sSL --retry 3 --retry-delay 5 -C - -o "$WORK/$f" "$url" || sleep 5
+  done
   have=$(stat -f%z "$WORK/$f")
   [[ "$have" == "$expected" ]] || { echo "download incomplete: $f ($have of $expected bytes)" >&2; exit 1; }
 done
