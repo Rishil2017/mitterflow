@@ -69,7 +69,7 @@ superseded session can therefore never reach insertion, and `inserted` can be ac
 - Main accepts invokes only from the main window's frame on `app://mitterflow/main/`, validates each payload with zod,
   and drops unknown settings keys. Navigation and `window.open` are blocked.
 - Media permission is granted only to the capture page and only for audio.
-- No arbitrary command execution bridge exists. External URLs opened: System Settings privacy panes only.
+- No arbitrary command execution bridge exists. External URLs opened: System Settings privacy panes and two fixed project links (the GitHub repository and the Buy Me a Coffee page); the renderer can only choose between them, never pass a URL.
 
 ## Platform adapters
 

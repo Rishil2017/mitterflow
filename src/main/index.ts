@@ -456,6 +456,9 @@ const handlers: Record<InvokeMethod, Handler> = {
   },
   'app.openDataFolder': () => shell.openPath(app.getPath('userData')),
   'app.quit': () => app.quit(),
+  // Only these fixed project links can be opened; the renderer never supplies a URL.
+  'app.openLink': ({ which }: { which: 'support' | 'source' }) =>
+    shell.openExternal(which === 'support' ? 'https://buymeacoffee.com/rishil' : 'https://github.com/Rishil2017/mitterflow'),
 };
 
 function registerIpc(): void {

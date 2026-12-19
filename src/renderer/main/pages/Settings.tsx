@@ -391,6 +391,19 @@ export function SettingsPage() {
         <PermissionWarnings showAll />
       </section>
 
+      <section className="card stack" aria-labelledby="s-support">
+        <h2 id="s-support">Support Mitterflow</h2>
+        <p className="meta">Mitterflow is free and open source, with no ads, account or tracking. If it saves you some typing, a coffee helps keep it growing.</p>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn small primary" onClick={() => void call('app.openLink', { which: 'support' })}>
+            ☕ Buy me a coffee
+          </button>
+          <button className="btn small" onClick={() => void call('app.openLink', { which: 'source' })}>
+            Source on GitHub
+          </button>
+        </div>
+      </section>
+
       <section className="card row spread">
         <span className="meta">Mitterflow — local-first dictation. No account, no telemetry.</span>
         <button className="btn small" onClick={() => navigate('onboarding')}>

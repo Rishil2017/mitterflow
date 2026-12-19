@@ -43,6 +43,7 @@ export const InvokeSchemas = {
   'audio.devices': none,
   'audio.micTest': z.object({ seconds: z.number().min(1).max(10) }),
   'app.openDataFolder': none,
+  'app.openLink': z.object({ which: z.enum(['support', 'source']) }),
   'app.quit': none,
 } as const;
 
