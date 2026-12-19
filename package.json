@@ -1,0 +1,150 @@
+{
+  "name": "mitterflow",
+  "productName": "Mitterflow",
+  "version": "0.1.0",
+  "description": "Mitterflow \u2014 local-first voice dictation for your desktop",
+  "private": true,
+  "license": "MIT",
+  "author": "Mitterflow",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build:helper": "bash scripts/build-helper-macos.sh",
+    "build:whisper": "bash scripts/build-whisper.sh",
+    "build:main": "node scripts/build-main.mjs",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "dev": "npm run build && electron .",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "eval:asr": "esbuild scripts/eval-asr.ts --bundle --platform=node --format=cjs --outfile=.tools/eval-asr.cjs --log-level=warning && node .tools/eval-asr.cjs",
+    "dist:mac": "npm run build:helper && npm run build:whisper && npm run build && electron-builder --mac --arm64 --publish never",
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "electron": "44.7.0",
+    "electron-builder": "26.15.3",
+    "esbuild": "0.28.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.4",
+    "zod": "4.6.6"
+  },
+  "build": {
+    "appId": "app.mitterflow.desktop",
+    "productName": "Mitterflow",
+    "copyright": "Copyright \u00a9 2026 Mitterflow",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "resources/assets",
+        "to": "assets",
+        "filter": [
+          "tray*.png"
+        ]
+      },
+      {
+        "from": "resources/licenses",
+        "to": "licenses"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      }
+    ],
+    "mac": {
+      "icon": "resources/assets/icon.icns",
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements/mac.plist",
+      "entitlementsInherit": "build/entitlements/mac.plist",
+      "minimumSystemVersion": "13.0",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Mitterflow uses the microphone only while you are dictating, to turn your speech into text."
+      },
+      "extraResources": [
+        {
+          "from": "resources/bin",
+          "to": "bin",
+          "filter": [
+            "mitterflow-helper",
+            "whisper-server"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "Mitterflow ${version}",
+      "artifactName": "Mitterflow-${version}-${arch}.dmg"
+    },
+    "win": {
+      "icon": "resources/assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Mitterflow-Setup-${version}-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "resources/bin-win",
+          "to": "bin",
+          "filter": [
+            "*.exe"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Mitterflow",
+      "uninstallDisplayName": "Mitterflow"
+    },
+    "afterSign": "scripts/after-sign.cjs"
+  }
+}

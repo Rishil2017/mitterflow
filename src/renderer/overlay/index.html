@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'" />
+    <title>Mitterflow overlay</title>
+    <link rel="stylesheet" href="./overlay.css" />
+  </head>
+  <body>
+    <div id="pill" class="pill" role="status" aria-live="polite">
+      <div id="indicator" class="indicator"></div>
+      <canvas id="meter" class="meter" width="120" height="28" aria-hidden="true"></canvas>
+      <div id="text" class="text"></div>
+      <button id="copy" class="btn" type="button" hidden>Copy</button>
+      <button id="dismiss" class="btn ghost" type="button" hidden aria-label="Dismiss">✕</button>
+    </div>
+    <script type="module" src="./overlay.ts"></script>
+  </body>
+</html>
