@@ -15,6 +15,7 @@ Private voice dictation for macOS. Speech recognition runs **on your Mac** with 
 ![whisper.cpp](https://img.shields.io/badge/ASR-whisper.cpp-f97316)
 ![Tests](https://img.shields.io/badge/tests-89%20passing-22c55e)
 ![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/rishil)
 
 <img src="docs/hero.png" alt="Mitterflow home screen with the recording overlay" width="100%" />
 
@@ -274,6 +275,16 @@ Ideas and bug reports are welcome in [Issues](https://github.com/Rishil2017/mitt
 1. Fork the repo and create a branch: `git checkout -b feature/my-idea`
 2. Run `npm run typecheck` and `npm test`
 3. Open a pull request with a short description
+
+---
+
+## ☕ Support
+
+Mitterflow is free, open source and has no ads, account or tracking. If it saves you some typing, you can support its development:
+
+<a href="https://buymeacoffee.com/rishil"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" /></a>
+
+Starring the repo and sharing it with a friend helps too.
 
 ---
 
